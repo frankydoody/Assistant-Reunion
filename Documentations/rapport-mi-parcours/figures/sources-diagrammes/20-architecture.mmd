@@ -1,0 +1,19 @@
+flowchart TB
+    U(["Utilisateur"]) -->|navigateur ou application installée| F["Tableau de bord<br/>React + TypeScript"]
+    F -->|API REST JSON| S["Serveur Express<br/>Node.js + TypeScript"]
+    S --> A["Assistant<br/>règles et cycle de vie<br/>des réunions"]
+    A -->|texte du courriel| IA["Analyseur IA"]
+    IA --> G["Gemini<br/>gemini-3.1-flash-lite"]
+    IA -.->|sans clé| SIM["IA simulée<br/>résultats attendus"]
+    G --> V["Validation<br/>des sorties de l'IA"]
+    V --> A
+    A -->|recherche de créneaux| C["creneaux.ts<br/>code déterministe"]
+    A --> CO{{"Connecteur"}}
+    CO --> CF["Connecteur fictif<br/>JSON en mémoire"]
+    CO -.->|prévu| CG["Google ou Microsoft<br/>OAuth"]
+    classDef ia fill:#e6f4ea,stroke:#1e8e3e,color:#202124
+    classDef code fill:#e8f0fe,stroke:#1a73e8,color:#202124
+    classDef prevu fill:#f1f3f4,stroke:#9aa0a6,color:#5f6368,stroke-dasharray:4 3
+    class IA,G,V ia
+    class A,C,S,F code
+    class CG,SIM prevu

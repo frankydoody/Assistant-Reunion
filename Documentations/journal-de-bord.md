@@ -47,6 +47,7 @@ Dans une PME de 4 à 5 employés sans adjoint administratif, les demandes de ré
 | 2026-10-16 | En passant au suivi automatique pendant une intervention, le compteur de replanifications repart à zéro | L'utilisateur délègue de nouveau la suite à l'assistant |
 | 2026-10-16 | Réunions gardées en mémoire, sans base de données | Suffisant pour une démonstration avec des données fictives; garde le projet léger |
 | 2026-10-19 | Modèle `gemini-3.1-flash-lite` | Quota gratuit suffisant pour la démo et l'évaluation (le modèle Flash plein était limité à 20 requêtes par jour), avec des résultats au-dessus de toutes les cibles |
+| 2026-10-19 | Script de démarrage `startup.ps1` (et `startup.cmd` à double-cliquer) : vérification et installation de Node.js, configuration, dépendances, données, port, construction et démarrage | Le professeur doit pouvoir lancer l'application sans connaître Node.js ni npm |
 | 2026-10-16 | Serveur Express, API REST | Bibliothèque simple et connue, cohérente avec mes autres projets Node.js |
 | 2026-10-16 | Tableau de bord en React + Vite, servi par le même serveur | Même façon de travailler que mes autres projets, en une seule petite application |
 | 2026-10-16 | Application web installable (manifeste + service worker) plutôt qu'un logiciel de bureau (Electron) | « S'installe et s'ouvre » comme un logiciel, sans ajouter une deuxième technologie |
@@ -108,6 +109,7 @@ Les prompts sont dans `Projet/src/prompts.ts`. Chaque changement augmente `VERSI
 | 2026-10-16 | Lecture en arrière-plan contre un faux serveur Gemini | Progression affichée (0 → 24 → 30 sur 30); reprise après une erreur 429; corrections de la validation visibles dans la carte |
 | 2026-10-17 | Cache et quota contre un faux serveur Gemini (quota épuisé au 4e appel) | 1re évaluation arrêtée net au quota avec l'heure de reprise; 2e évaluation : 3 réponses reprises du cache, puis 3 nouvelles, puis arrêt; les parties de réflexion sont ignorées |
 | 2026-10-19 | **Évaluation de Gemini** (`gemini-3.1-flash-lite`, prompts v1, `npm run evaluer-ia`) sur 30 courriels et 10 réponses | Détection : 30/30 (100 %, cible 90 %). Champs : 79/80 (98,8 %, cible 85 %) : sujet 95 %, participants 100 %, durée 100 %, dates 100 %. Réponses : 10/10 (100 %, cible 90 %). Temps : moyenne 5,1 s, maximum 43,1 s (cible 30 s : 2 appels au-dessus). Aucune correction de la validation nécessaire. Détails : `Projet/resultats/evaluation-gemini-2026-10-19T12-51-24.json` |
+| 2026-10-19 | `startup.ps1` sur une copie neuve du projet (PowerShell 7) : premier lancement, relancement pendant que le serveur tourne, port occupé par un autre programme, `.env` déposé à la racine | Installation, construction et démarrage complets; relancement : ouverture du navigateur sans second serveur; port occupé : message clair; `.env` copié dans `Projet` |
 
 À ajouter : pour chaque essai avec Gemini, la version du prompt et les métriques (détection, extraction, créneaux, temps).
 
@@ -148,4 +150,8 @@ Les prompts sont dans `Projet/src/prompts.ts`. Chaque changement augmente `VERSI
 - Clé Gemini validée avec `npm run tester-gemini`; modèle `gemini-3.1-flash-lite` choisi pour son quota.
 - Première évaluation complète de Gemini : toutes les cibles atteintes, sauf le temps maximum (2 appels sur 40 au-dessus de 30 s).
 - À faire ensuite : mesurer séparément le temps d'attente dû aux limites d'appels; rédiger le rapport de mi-parcours.
+- Figures du rapport de mi-parcours produites (`Documentations/rapport-mi-parcours/figures/`) : 16 captures, 3 diagrammes, 1 graphique.
+- Script de démarrage `startup.ps1` / `startup.cmd` écrit et testé.
+- README réécrit pour la correction : prérequis, installation, configuration, scénario de test, explication de chaque page, dépannage.
+- Rapport de mi-parcours rédigé en LaTeX (`Documentations/rapport-mi-parcours/`), compilé sans erreur (17 pages).
 

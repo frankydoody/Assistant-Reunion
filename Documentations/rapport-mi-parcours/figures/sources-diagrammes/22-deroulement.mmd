@@ -1,0 +1,27 @@
+sequenceDiagram
+    autonumber
+    participant B as Boîte de réception
+    participant A as Assistant
+    participant G as Gemini
+    participant V as Validation
+    participant C as Recherche de créneaux
+    participant U as Utilisateur
+    participant P as Participants
+    B->>A: nouveau courriel
+    A->>G: prompt d'analyse (sortie JSON imposée)
+    G-->>A: demande ? sujet, participants, durée, dates
+    A->>V: contrôle de la sortie
+    V-->>A: champs corrigés et avertissements
+    A->>C: participants, durée, dates, préférences
+    C-->>A: premier créneau libre (ou conflit, ou aucune place)
+    A->>U: proposition à confirmer
+    U->>A: confirmation et mode de suivi
+    A->>P: invitation et rendez-vous dans les calendriers
+    P-->>A: réponse par courriel
+    A->>G: prompt d'interprétation de la réponse
+    G-->>A: acceptation, refus ou autre moment
+    alt suivi automatique
+        A->>P: nouvelle invitation (2 replanifications au plus)
+    else suivi manuel
+        A->>U: décision requise, avec une suggestion
+    end

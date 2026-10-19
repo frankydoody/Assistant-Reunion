@@ -1,0 +1,15 @@
+stateDiagram-v2
+    direction TB
+    [*] --> a_confirmer : créneau libre
+    [*] --> conflit : même créneau qu'une autre demande
+    [*] --> date_a_confirmer : aucune place
+    conflit --> a_confirmer : prioritaire choisie
+    conflit --> date_a_confirmer : plus de place
+    a_confirmer --> en_attente_reponses : confirmation et mode de suivi
+    date_a_confirmer --> en_attente_reponses : date vérifiée
+    a_confirmer --> ignoree : écartée
+    en_attente_reponses --> planifiee : tous acceptent
+    en_attente_reponses --> en_attente_reponses : refus, suivi automatique (2 fois max)
+    en_attente_reponses --> intervention_requise : refus, suivi manuel
+    intervention_requise --> en_attente_reponses : automatique ou créneau choisi
+    planifiee --> [*]
