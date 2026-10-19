@@ -21,11 +21,11 @@ export function ATraiter() {
     <>
       <EnTete
         titre="À traiter"
-        sousTitre={total === 0 ? "Tout est à jour." : total === 1 ? "1 réunion attend votre décision." : `${total} réunions attendent votre décision.`}
+        sousTitre={total === 0 && etat.progression.erreurs.length ? "La lecture de la boîte a échoué : voir la cause ci-dessous." : total === 0 ? "Tout est à jour." : total === 1 ? "1 réunion attend votre décision." : `${total} réunions attendent votre décision.`}
       />
       <BarreLecture />
 
-      {total === 0 && !etat.progression.enCours && (
+      {total === 0 && !etat.progression.enCours && etat.progression.erreurs.length === 0 && (
         <EtatVide titre="Rien à traiter pour l'instant">
           Les réunions envoyées sont dans <a href={lien("reunions")}>Réunions</a>.
         </EtatVide>

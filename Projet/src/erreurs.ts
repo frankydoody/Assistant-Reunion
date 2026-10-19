@@ -7,6 +7,15 @@ export class ErreurMetier extends Error {
   }
 }
 
+// Le quota de Gemini est épuisé pour longtemps (par exemple le quota quotidien
+// du niveau gratuit) : inutile d'essayer les courriels suivants.
+export class ErreurQuota extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ErreurQuota";
+  }
+}
+
 // La réponse de l'IA est inutilisable (format invalide, champ manquant).
 export class ErreurIA extends Error {
   constructor(message: string) {

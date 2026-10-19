@@ -48,7 +48,15 @@ nouvelAssistant();
 // Lance la lecture de la boîte en arrière-plan; le tableau de bord suit la progression.
 function lancerLecture(): void {
   if (assistant.progression.enCours) return;
-  assistant.traiterNouveauxCourriels().catch((e) => console.error("Lecture de la boîte :", e));
+  assistant
+    .traiterNouveauxCourriels()
+    .then((r) => {
+      for (const message of new Set(r.erreurs.map((e) => e.message))) {
+        const n = r.erreurs.filter((e) => e.message === message).length;
+        console.error(`Lecture de la boîte : ${n} courriel(s) en erreur. ${message}`);
+      }
+    })
+    .catch((e) => console.error("Lecture de la boîte :", e));
 }
 
 // --- Application Express ---------------------------------------------------

@@ -10,8 +10,8 @@ Dans une PME de 4 à 5 employés sans adjoint administratif, les demandes de ré
 
 | Problème | Ce que fait l'assistant | État |
 |---|---|---|
-| Demandes de réunion perdues dans les courriels | Surveille la boîte de réception et détecte les demandes (Gemini) | Codé, testé avec l'IA simulée; Gemini à évaluer |
-| Relecture manuelle pour trouver qui, quoi, quand | Extrait sujet, participants, durée et contraintes de date (Gemini, JSON) | Codé (prompt v1 et validation); Gemini à évaluer |
+| Demandes de réunion perdues dans les courriels | Surveille la boîte de réception et détecte les demandes (Gemini) | Fait; évalué avec Gemini : 30/30 |
+| Relecture manuelle pour trouver qui, quoi, quand | Extrait sujet, participants, durée et contraintes de date (Gemini, JSON) | Fait; évalué avec Gemini : 79/80 champs |
 | Comparaison manuelle des agendas | Trouve le premier créneau commun libre (code déterministe) | Fait, testé |
 | Envoi manuel des invitations | Ajoute le rendez-vous et envoie l'invitation après confirmation | Fait, testé (connecteur fictif) |
 | Suivi des réponses et replanification | Suivi automatique ou manuel, choisi à la confirmation et modifiable après un refus | Fait, testé avec l'IA simulée |
@@ -46,6 +46,7 @@ Dans une PME de 4 à 5 employés sans adjoint administratif, les demandes de ré
 | 2026-10-16 | Après une replanification, tous les participants doivent accepter de nouveau; une réponse à une ancienne invitation est ignorée | Une acceptation ne vaut que pour le moment accepté |
 | 2026-10-16 | En passant au suivi automatique pendant une intervention, le compteur de replanifications repart à zéro | L'utilisateur délègue de nouveau la suite à l'assistant |
 | 2026-10-16 | Réunions gardées en mémoire, sans base de données | Suffisant pour une démonstration avec des données fictives; garde le projet léger |
+| 2026-10-19 | Modèle `gemini-3.1-flash-lite` | Quota gratuit suffisant pour la démo et l'évaluation (le modèle Flash plein était limité à 20 requêtes par jour), avec des résultats au-dessus de toutes les cibles |
 | 2026-10-16 | Serveur Express, API REST | Bibliothèque simple et connue, cohérente avec mes autres projets Node.js |
 | 2026-10-16 | Tableau de bord en React + Vite, servi par le même serveur | Même façon de travailler que mes autres projets, en une seule petite application |
 | 2026-10-16 | Application web installable (manifeste + service worker) plutôt qu'un logiciel de bureau (Electron) | « S'installe et s'ouvre » comme un logiciel, sans ajouter une deuxième technologie |
@@ -73,6 +74,12 @@ Dans une PME de 4 à 5 employés sans adjoint administratif, les demandes de ré
 | 2026-10-16 | Le conteneur de développement ne peut pas joindre l'API Gemini (réseau limité) | L'évaluation réelle (`npm run evaluer-ia`) se lance sur mon ordinateur; le client a été testé contre un faux serveur | Contourné |
 | 2026-10-16 | Le niveau gratuit de Gemini limite le nombre d'appels par minute (erreur 429) | Reprise automatique en respectant le délai indiqué par l'API (jusqu'à 5 essais, 60 s au plus) | Réglé |
 | 2026-10-16 | Revue visuelle du tableau de bord : notifications empilées sur le contenu, en-tête du calendrier décalé, petits blocs coupés, débordement horizontal sur téléphone, message « 0 demande(s) » après une réponse | Notifications en bas à droite (2 au plus), en-tête du calendrier corrigé, blocs courts sur une ligne, colonnes sans largeur minimale, résumé sans les nombres nuls | Réglé |
+| 2026-10-16 | Toutes les lectures échouaient en mode démo, sans explication à l'écran | Cause affichée sous la barre de lecture et dans la console; nouvelle commande `npm run tester-gemini` qui vérifie la clé et le modèle | Réglé |
+| 2026-10-16 | Le modèle `gemini-2.5-flash` n'est plus offert aux nouveaux utilisateurs (erreur 404); la clé, elle, est acceptée | Modèle remplacé par `gemini-3.8-flash`, recommandé par l'API | Réglé |
+| 2026-10-17 | Le niveau gratuit de `gemini-3.8-flash` ne permet que 20 requêtes par jour, alors qu'une démo en demande 30 (une par courriel) et l'évaluation 40; l'application continuait d'appeler Gemini après l'épuisement du quota | Réponses de Gemini gardées dans `cache-ia/` (un courriel déjà analysé ne coûte plus rien); arrêt immédiat de la lecture et de l'évaluation au quota épuisé, avec l'heure de reprise; l'évaluation reprend où elle s'est arrêtée | Réglé en partie : choisir un modèle au quota plus élevé |
+| 2026-10-17 | Gemini 3 dépassait parfois le délai de 30 secondes (le modèle réfléchit avant de répondre) | Délai porté à 90 secondes; les parties de réflexion sont ignorées dans la réponse | Réglé |
+| 2026-10-19 | Sujet de M20 jugé incorrect : « Plan de développement professionnel » au lieu de « Mentorat » | Le sujet obtenu est raisonnable; c'est la mesure par mots communs qui est stricte. Gardé tel quel dans les résultats, discuté dans le rapport | Expliqué |
+| 2026-10-19 | 6 appels sur 40 ont pris plus de 10 s, dont 2 plus de 30 s (N05 : 30,9 s; R01 : 43,1 s), alors que la moyenne est de 5,1 s | Le temps mesuré inclut probablement les attentes imposées par la limite d'appels par minute (reprise automatique après une erreur 429). À vérifier en mesurant séparément le temps de réponse et le temps d'attente | Ouvert |
 | 2026-10-16 | Les connecteurs Google et Microsoft demandent une inscription OAuth (Google Cloud, Microsoft Entra) | Boutons affichés comme « Bientôt offert »; la démo sans compte couvre le cours | Ouvert (facultatif) |
 | 2026-10-09 | Après replacement, une demande n'a plus aucun créneau dans sa fenêtre (M12 : toute l'équipe, 1 heure, lundi ou mardi) | L'assistant demande à l'utilisateur de vérifier et de confirmer une date, et suggère le premier créneau libre de sa plage de recherche (logique faite; l'écran reste à faire) | Réglé en partie |
 
@@ -82,7 +89,7 @@ Les prompts sont dans `Projet/src/prompts.ts`. Chaque changement augmente `VERSI
 
 | Version | Date | Contenu | Résultats |
 |---|---|---|---|
-| v1 | 2026-10-16 | Analyse : rôle, liste des employés, heures de bureau et 6 règles (quoi est une demande, participants obligatoires, sujet court, durée seulement si précisée, conversion des expressions de temps en dates, valeurs nulles). Réponse : 3 types (acceptation, refus, déplacement) et fenêtre si un moment est proposé. Sortie JSON imposée par un schéma, température 0 | À mesurer quand la clé sera disponible |
+| v1 | 2026-10-16 | Analyse : rôle, liste des employés, heures de bureau et 6 règles (quoi est une demande, participants obligatoires, sujet court, durée seulement si précisée, conversion des expressions de temps en dates, valeurs nulles). Réponse : 3 types (acceptation, refus, déplacement) et fenêtre si un moment est proposé. Sortie JSON imposée par un schéma, température 0 | 2026-10-19, `gemini-3.1-flash-lite` : détection 100 %, champs 98,8 %, réponses 100 % (voir section 6). Aucune modification nécessaire pour l'instant |
 
 ## 6. Résultats de tests
 
@@ -99,6 +106,8 @@ Les prompts sont dans `Projet/src/prompts.ts`. Chaque changement augmente `VERSI
 | 2026-10-16 | Routes de l'API testées une à une | Réponses correctes, y compris les erreurs (statut invalide, créneau occupé, mode invalide, JSON mal formé, route inconnue) |
 | 2026-10-16 | Parcours complet du tableau de bord dans un navigateur automatisé (Chromium) : connexion démo, créneaux en double, confirmations, réponses de démo, détail, calendrier, boîte, paramètres, téléphone, déconnexion | Tout fonctionne; aucune erreur dans la console; rechargement et bouton Précédent corrects; aucun débordement sur un écran de 390 px |
 | 2026-10-16 | Lecture en arrière-plan contre un faux serveur Gemini | Progression affichée (0 → 24 → 30 sur 30); reprise après une erreur 429; corrections de la validation visibles dans la carte |
+| 2026-10-17 | Cache et quota contre un faux serveur Gemini (quota épuisé au 4e appel) | 1re évaluation arrêtée net au quota avec l'heure de reprise; 2e évaluation : 3 réponses reprises du cache, puis 3 nouvelles, puis arrêt; les parties de réflexion sont ignorées |
+| 2026-10-19 | **Évaluation de Gemini** (`gemini-3.1-flash-lite`, prompts v1, `npm run evaluer-ia`) sur 30 courriels et 10 réponses | Détection : 30/30 (100 %, cible 90 %). Champs : 79/80 (98,8 %, cible 85 %) : sujet 95 %, participants 100 %, durée 100 %, dates 100 %. Réponses : 10/10 (100 %, cible 90 %). Temps : moyenne 5,1 s, maximum 43,1 s (cible 30 s : 2 appels au-dessus). Aucune correction de la validation nécessaire. Détails : `Projet/resultats/evaluation-gemini-2026-10-19T12-51-24.json` |
 
 À ajouter : pour chaque essai avec Gemini, la version du prompt et les métriques (détection, extraction, créneaux, temps).
 
@@ -133,3 +142,10 @@ Les prompts sont dans `Projet/src/prompts.ts`. Chaque changement augmente `VERSI
 - Serveur : session, mode démo, lecture en arrière-plan avec progression, actions une à la fois, ouverture automatique du navigateur.
 - Clé Gemini ajoutée dans `Projet/.env` (jamais envoyée sur GitHub).
 - À faire ensuite : lancer `npm run evaluer-ia` avec Gemini et noter les résultats; rédiger le rapport de mi-parcours.
+
+### 2026-10-19
+
+- Clé Gemini validée avec `npm run tester-gemini`; modèle `gemini-3.1-flash-lite` choisi pour son quota.
+- Première évaluation complète de Gemini : toutes les cibles atteintes, sauf le temps maximum (2 appels sur 40 au-dessus de 30 s).
+- À faire ensuite : mesurer séparément le temps d'attente dû aux limites d'appels; rédiger le rapport de mi-parcours.
+

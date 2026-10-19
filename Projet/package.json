@@ -17,7 +17,8 @@
     "evaluer-ia": "tsx src/evaluer-ia.ts",
     "verifier-donnees": "tsx src/verifier-donnees.ts",
     "tester-creneaux": "tsx src/tester-creneaux.ts",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.web.json"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.web.json",
+    "tester-gemini": "tsx src/tester-gemini.ts"
   },
   "devDependencies": {
     "@types/express": "^4.17.25",

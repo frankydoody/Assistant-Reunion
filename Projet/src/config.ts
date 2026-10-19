@@ -28,12 +28,14 @@ if (modeIA !== "" && modeIA !== "gemini" && modeIA !== "simulee") {
 export const config = {
   port: Number(process.env.PORT ?? 3100),
   cleGemini: process.env.GEMINI_API_KEY?.trim() || null,
-  modeleGemini: process.env.GEMINI_MODELE?.trim() || "gemini-2.5-flash",
+  modeleGemini: process.env.GEMINI_MODELE?.trim() || "gemini-3.1-flash-lite",
   urlApiGemini: process.env.GEMINI_URL_API?.trim() || "https://generativelanguage.googleapis.com/v1beta",
   // Vide : Gemini si une clé est présente, sinon l'IA simulée.
   modeIA: modeIA as "" | "gemini" | "simulee",
   // Pause entre deux appels pendant l'évaluation, pour respecter les limites du niveau gratuit.
   delaiEntreAppelsMs: Number(process.env.GEMINI_DELAI_MS ?? 4000),
+  // Garder les réponses de Gemini dans cache-ia/ (« non » pour désactiver).
+  cacheIA: process.env.CACHE_IA?.trim().toLowerCase() !== "non",
 };
 
 // Nombre de replanifications automatiques permises par réunion avant de

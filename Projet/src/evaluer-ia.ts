@@ -15,7 +15,9 @@ import { join } from "node:path";
 import { config, RACINE_PROJET } from "./config";
 import { trouverCreneau, type Creneau } from "./creneaux";
 import { chargerBoiteReception, chargerCalendriers, chargerReponses } from "./donnees";
+import { ErreurQuota } from "./erreurs";
 import { creerAnalyseur } from "./ia";
+import type { AnalyseurGemini } from "./ia-gemini";
 import { VERSION_PROMPTS } from "./prompts";
 import type { Courriel, Fenetre } from "./types";
 import { validerAnalyse, validerInterpretation } from "./validation";
@@ -33,6 +35,9 @@ const contexte = {
 };
 const plage = calendriers.utilisateurs.find((u) => u.courriel === boite.proprietaire)!.preferences.plageRechercheJours;
 const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const depuisCache = () => estGemini && (analyseur as AnalyseurGemini).dernierAppelDepuisCache;
+let appelsCache = 0;
+let quota: string | null = null;
 
 // Mots significatifs d'un sujet, sans accents ni petits mots.
 const MOTS_VIDES = new Set(["avec", "pour", "dans", "sans", "entre", "chez", "cette", "notre", "votre", "leur", "plus", "nouveau", "nouvelle"]);
@@ -89,9 +94,12 @@ for (const c of boite.courriels) {
     ({ analyse, avertissements } = validerAnalyse(await analyseur.analyserCourriel(c, contexte), c, contexte));
   } catch (e) {
     erreur = e instanceof Error ? e.message : String(e);
+    if (e instanceof ErreurQuota) quota = erreur;
   }
   const ms = Math.round(performance.now() - debut);
-  temps.push(ms);
+  const cache = depuisCache();
+  if (cache) appelsCache++;
+  else if (!erreur) temps.push(ms);
 
   const detection = analyse !== null && analyse.estReunion === c.attendu.estReunion;
   if (detection) detectionsCorrectes++;
@@ -107,14 +115,16 @@ for (const c of boite.courriels) {
   console.log(
     `${c.id}  ${detection ? "ok " : "ERR"}  ${erreur ? `erreur : ${erreur}` : marques.length ? `champs incorrects : ${marques.join(", ")}` : ""}  (${ms} ms)`,
   );
-  detailsCourriels.push({ id: c.id, attendu: c.attendu, obtenu: analyse, avertissements, erreur, ms, detection, champs: resultat });
-  if (estGemini) await attendre(config.delaiEntreAppelsMs);
+  detailsCourriels.push({ id: c.id, attendu: c.attendu, obtenu: analyse, avertissements, erreur, ms, cache, detection, champs: resultat });
+  if (quota) break;
+  if (estGemini && !cache) await attendre(config.delaiEntreAppelsMs);
 }
 
 console.log("");
 const detailsReponses = [];
+if (quota) console.log(`Évaluation interrompue : ${quota}\nLes réponses déjà obtenues sont gardées : relancer plus tard reprendra où elle s'est arrêtée.\n`);
 let reponsesCorrectes = 0;
-for (const test of reponses) {
+for (const test of quota ? [] : reponses) {
   const demande = boite.courriels.find((c) => c.id === test.demande)!;
   const creneau = creneauPour(demande, demande.attendu.fenetre ?? null) ?? { debut: test.date, fin: test.date };
   const courriel = { id: test.id, de: test.de, a: [boite.proprietaire], date: test.date, objet: `Re: Invitation : ${demande.attendu.sujet}`, corps: test.corps };
@@ -125,26 +135,32 @@ for (const test of reponses) {
     obtenu = validerInterpretation(await analyseur.interpreterReponse(courriel, { sujet: demande.attendu.sujet ?? "", creneau }), courriel);
   } catch (e) {
     erreur = e instanceof Error ? e.message : String(e);
+    if (e instanceof ErreurQuota) quota = erreur;
   }
   const ms = Math.round(performance.now() - debut);
-  temps.push(ms);
+  const cache = depuisCache();
+  if (cache) appelsCache++;
+  else if (!erreur) temps.push(ms);
   const correct = obtenu?.type === test.attendu.type;
   if (correct) reponsesCorrectes++;
   console.log(`${test.id}  ${correct ? "ok " : "ERR"}  attendu : ${test.attendu.type}, obtenu : ${obtenu?.type ?? erreur}  (${ms} ms)`);
-  detailsReponses.push({ id: test.id, attendu: test.attendu, obtenu, erreur, ms, correct });
-  if (estGemini) await attendre(config.delaiEntreAppelsMs);
+  detailsReponses.push({ id: test.id, attendu: test.attendu, obtenu, erreur, ms, cache, correct });
+  if (quota) break;
+  if (estGemini && !cache) await attendre(config.delaiEntreAppelsMs);
 }
 
 const pct = (n: number, d: number) => `${((100 * n) / d).toFixed(1)} %`;
 const totalChamps = champs.sujet + champs.participants + champs.duree + champs.dates;
-const moyenne = Math.round(temps.reduce((a, b) => a + b, 0) / temps.length);
+const moyenne = temps.length ? Math.round(temps.reduce((a, b) => a + b, 0) / temps.length) : 0;
 const resume = {
   detection: pct(detectionsCorrectes, boite.courriels.length),
   champs: pct(totalChamps, demandes * 4),
   champsDetail: Object.fromEntries(Object.entries(champs).map(([k, v]) => [k, pct(v, demandes)])),
   reponses: pct(reponsesCorrectes, reponses.length),
   tempsMoyenMs: moyenne,
-  tempsMaxMs: Math.max(...temps),
+  tempsMaxMs: temps.length ? Math.max(...temps) : 0,
+  appelsDepuisCache: appelsCache,
+  complete: quota === null,
 };
 
 console.log(`
@@ -152,7 +168,7 @@ Détection des demandes      : ${detectionsCorrectes}/${boite.courriels.length} 
 Champs extraits correctement : ${totalChamps}/${demandes * 4}  (${resume.champs}, cible 85 %)
    sujet ${resume.champsDetail.sujet}, participants ${resume.champsDetail.participants}, durée ${resume.champsDetail.duree}, dates ${resume.champsDetail.dates}
 Réponses interprétées        : ${reponsesCorrectes}/${reponses.length}  (${resume.reponses}, cible 90 %)
-Temps par appel              : moyenne ${moyenne} ms, maximum ${resume.tempsMaxMs} ms  (cible : moins de 30 s)`);
+Temps par appel              : moyenne ${moyenne} ms, maximum ${resume.tempsMaxMs} ms  (cible : moins de 30 s; ${temps.length} appel(s) mesuré(s), ${appelsCache} repris du cache)${quota ? "\nATTENTION : évaluation incomplète (quota épuisé); ne pas utiliser ces chiffres dans le rapport." : ""}`);
 
 const horodatage = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
 const dossier = join(RACINE_PROJET, "resultats");

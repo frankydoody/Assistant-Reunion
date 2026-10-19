@@ -9,7 +9,7 @@ import { MAX_REPLANIFICATIONS_AUTO } from "./config";
 import type { Connecteur } from "./connecteur";
 import { DUREE_PAR_DEFAUT_MINUTES, trouverCreneau, type Creneau, type DemandeCreneau, type ReunionPlacee } from "./creneaux";
 import { ajouterMinutes, estDateValide, formaterCreneau, formaterFenetre } from "./dates";
-import { ErreurMetier } from "./erreurs";
+import { ErreurMetier, ErreurQuota } from "./erreurs";
 import type { AnalyseurIA, ContexteAnalyse } from "./ia";
 import { composerInvitation } from "./messages";
 import type { ModeSuivi, Reunion, StatutReunion } from "./modele";
@@ -93,8 +93,10 @@ export class Assistant {
     if (this.progression.enCours) throw new ErreurMetier("La lecture de la boîte de réception est déjà en cours.", 409);
     const nouveaux = await this.connecteur.nouveauxCourriels();
     Object.assign(this.progression, { enCours: true, total: nouveaux.length, traites: 0, erreurs: [] });
+    let quotaEpuise = false;
     try {
       for (const c of nouveaux) {
+        if (quotaEpuise) break;
         await this.executer(async () => {
           try {
             if (c.enReponseA) {
@@ -109,6 +111,7 @@ export class Assistant {
             resultat.courrielsTraites++;
           } catch (e) {
             resultat.erreurs.push({ courriel: c.id, message: e instanceof Error ? e.message : String(e) });
+            if (e instanceof ErreurQuota) quotaEpuise = true; // inutile d'essayer les suivants
           }
         });
         this.progression.traites++;

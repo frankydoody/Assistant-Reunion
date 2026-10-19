@@ -8,6 +8,9 @@ dist/
 # Tableau de bord construit par Vite (npm run construire)
 Projet/public/
 
+# Réponses de Gemini gardées en cache (régénérables)
+Projet/cache-ia/
+
 # Évaluations faites avec l'IA simulée (sans intérêt pour le rapport)
 resultats/evaluation-simulee-*.json
 

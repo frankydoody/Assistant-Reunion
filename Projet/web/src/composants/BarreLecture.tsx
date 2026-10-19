@@ -10,7 +10,25 @@ function resumer(d: { reunionsDetectees: string[]; courrielsSansRapport: number;
     d.courrielsSansRapport ? pluriel(d.courrielsSansRapport, "courriel sans rapport", "courriels sans rapport") : "",
     d.reponsesTraitees ? pluriel(d.reponsesTraitees, "réponse de participant", "réponses de participants") : "",
   ].filter(Boolean);
-  return parties.length ? parties.join(", ") : "aucun nouveau courriel";
+  return parties.length ? parties.join(", ") : "aucun courriel lu avec succès";
+}
+
+function ErreursLecture({ erreurs }: { erreurs: { courriel: string; message: string }[] }) {
+  const causes = [...new Set(erreurs.map((e) => e.message))];
+  return (
+    <div className="erreurs-lecture" role="alert">
+      <strong>
+        {erreurs.length === 1 ? "1 courriel n'a pas pu être lu" : `${erreurs.length} courriels n'ont pas pu être lus`}; ils seront repris à la prochaine lecture.
+      </strong>
+      <p>Cause{causes.length > 1 ? "s" : ""} :</p>
+      <ul>
+        {causes.slice(0, 3).map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ul>
+      <p className="petit">Pour tester la clé Gemini : <code>npm run tester-gemini</code> dans le dossier Projet.</p>
+    </div>
+  );
 }
 
 export function BarreLecture() {
@@ -38,11 +56,11 @@ export function BarreLecture() {
     <div className="barre-lecture">
       <div className="barre-lecture-texte">
         {dernier ? `Dernière lecture : ${resumer(dernier)}.` : "La boîte de réception n'a pas encore été lue."}
-        {p.erreurs.length > 0 && <span className="texte-erreur"> {p.erreurs.length} courriel(s) en erreur seront repris à la prochaine lecture.</span>}
       </div>
       <button className="bouton bouton-secondaire" disabled={occupe !== null} onClick={() => void agir("lecture", () => api.lireCourriels())}>
-        Lire les nouveaux courriels
+        {p.erreurs.length ? "Réessayer" : "Lire les nouveaux courriels"}
       </button>
+      {p.erreurs.length > 0 && <ErreursLecture erreurs={p.erreurs} />}
     </div>
   );
 }
