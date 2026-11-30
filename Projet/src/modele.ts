@@ -77,6 +77,11 @@ export interface CourrielEnvoye {
   // Pour l'invitation de calendrier (.ics) jointe par le connecteur réel.
   sujet?: string;
   creneau?: { debut: string; fin: string };
+  // Boîte réelle : identifiant du courriel envoyé et jeton du calendrier, avec
+  // une partie aléatoire. Une réponse n'est rattachée à l'invitation que si
+  // elle les cite exactement (une réponse forgée ne peut pas les deviner).
+  messageId?: string;
+  jetonCalendrier?: string;
 }
 
 // Options d'automatisation (voir src/options.ts) : chaque opération que l'assistant peut faire seul.

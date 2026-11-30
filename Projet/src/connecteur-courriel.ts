@@ -7,6 +7,7 @@
 // donnees-locales/equipe.json, et les réunions créées par l'assistant dans
 // donnees-locales/etat.json. Ces deux fichiers ne sont jamais envoyés sur GitHub.
 
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ImapFlow } from "imapflow";
@@ -127,6 +128,7 @@ function plier(ligne: string): string {
 
 export function composerIcs(params: {
   reunionId: string;
+  jeton: string; // partie aléatoire de l'UID, la même pour toutes les versions de la réunion
   version: number;
   sujet: string;
   creneau: { debut: string; fin: string };
@@ -141,7 +143,7 @@ export function composerIcs(params: {
     "CALSCALE:GREGORIAN",
     "METHOD:REQUEST",
     "BEGIN:VEVENT",
-    `UID:${params.reunionId}@${DOMAINE_IDS}`,
+    `UID:${params.reunionId}.${params.jeton}@${DOMAINE_IDS}`,
     `SEQUENCE:${params.version - 1}`,
     `DTSTAMP:${formatIcs(new Date())}`,
     `DTSTART:${formatIcs(versInstant(params.creneau.debut, params.fuseau))}`,
@@ -161,15 +163,17 @@ export function composerIcs(params: {
 
 // Réponse envoyée par le calendrier du participant (boutons Oui / Non).
 // version : null si le calendrier n'indique pas SEQUENCE (dernière invitation envoyée).
-export function lireReponseIcs(ics: string): { reunionId: string; version: number | null; statut: string | null } | null {
+export function lireReponseIcs(
+  ics: string,
+): { reunionId: string; jeton: string; version: number | null; statut: string | null } | null {
   const texte = ics.replace(/\r?\n[ \t]/g, "");
   if (!/^METHOD:REPLY/im.test(texte)) return null;
-  const uid = texte.match(new RegExp(`^UID:(R-[A-Za-z0-9-]+)@${DOMAINE_IDS.replace(/\./g, "\\.")}\\s*$`, "im"));
+  const uid = texte.match(new RegExp(`^UID:(R-[A-Za-z0-9-]+)\\.([0-9a-f]{24})@${DOMAINE_IDS.replace(/\./g, "\\.")}\\s*$`, "im"));
   if (!uid) return null;
   const sequence = texte.match(/^SEQUENCE:(\d+)/im)?.[1];
   const attendee = texte.match(/^ATTENDEE[^\r\n]*/im)?.[0] ?? "";
   const statut = attendee.match(/PARTSTAT=([A-Z-]+)/i)?.[1]?.toUpperCase() ?? null;
-  return { reunionId: uid[1], version: sequence === undefined ? null : Number(sequence) + 1, statut };
+  return { reunionId: uid[1], jeton: uid[2], version: sequence === undefined ? null : Number(sequence) + 1, statut };
 }
 
 const STATUTS_ICS: Record<string, string> = {
@@ -268,6 +272,7 @@ export class ConnecteurCourriel implements Connecteur {
       host: this.compte.smtpHote,
       port: this.compte.smtpPort,
       secure: this.compte.smtpPort === 465,
+      requireTLS: true, // port 587 : STARTTLS obligatoire, jamais d'authentification en clair
       auth: "accessToken" in auth ? { type: "OAuth2", user: this.adresse, accessToken: auth.accessToken } : { user: this.adresse, pass: auth.pass },
     });
   }
@@ -334,10 +339,17 @@ export class ConnecteurCourriel implements Connecteur {
   async envoyer(courriel: CourrielEnvoye): Promise<void> {
     const cal = await this.lireCalendriers();
     const nomDe = (a: string) => cal.utilisateurs.find((u) => u.courriel === a)?.nom ?? a;
+    // Jetons aléatoires (impossibles à deviner) : celui du calendrier reste le
+    // même pour toutes les versions d'une réunion (le calendrier met l'événement à jour).
+    const messageId = `<${courriel.id}.${randomBytes(12).toString("hex")}@${DOMAINE_IDS}>`;
+    const jetonCalendrier =
+      this.etat.envois.find((e) => e.reunionId === courriel.reunionId && e.jetonCalendrier)?.jetonCalendrier ??
+      randomBytes(12).toString("hex");
     const ics =
       courriel.creneau && courriel.sujet && this.options().joindreCalendrier
         ? composerIcs({
             reunionId: courriel.reunionId,
+            jeton: jetonCalendrier,
             version: courriel.version,
             sujet: courriel.sujet,
             creneau: courriel.creneau,
@@ -352,13 +364,13 @@ export class ConnecteurCourriel implements Connecteur {
         to: courriel.a,
         subject: courriel.objet,
         text: courriel.corps,
-        messageId: `<${courriel.id}.${Date.now()}@${DOMAINE_IDS}>`,
+        messageId,
         ...(ics ? { icalEvent: { method: "REQUEST", filename: "invitation.ics", content: ics } } : {}),
       });
     } catch (e) {
       throw this.erreurConnexion(e, "SMTP");
     }
-    this.etat.envois.push(structuredClone(courriel));
+    this.etat.envois.push({ ...structuredClone(courriel), messageId, jetonCalendrier });
     this.ecrireEtat();
   }
 
@@ -415,6 +427,7 @@ export class ConnecteurCourriel implements Connecteur {
       host: this.compte.imapHote,
       port: this.compte.imapPort,
       secure: this.compte.imapPort === 993,
+      doSTARTTLS: this.compte.imapPort === 993 ? undefined : true, // autre port : STARTTLS obligatoire
       auth: { user: this.adresse, ...(await this.authentification()) },
       logger: false,
     });
@@ -489,9 +502,14 @@ export class ConnecteurCourriel implements Connecteur {
     // Ses propres envois (copie dans la boîte) ne sont pas des demandes.
     if (!de || de === this.adresse || mail.messageId?.includes(`@${DOMAINE_IDS}`)) return null;
 
-    const motif = /INV-R-[A-Za-z0-9]+-v\d+/g;
-    const references = (Array.isArray(mail.references) ? mail.references : [mail.references ?? ""]).join(" ");
-    let enReponseA = (mail.inReplyTo ?? "").match(motif)?.[0] ?? references.match(motif)?.at(-1);
+    // Réponse à une invitation : l'en-tête In-Reply-To (sinon la référence la plus
+    // récente) doit citer exactement l'identifiant, avec sa partie aléatoire,
+    // d'un courriel envoyé par l'assistant.
+    const cites = [
+      ...(mail.inReplyTo ? [mail.inReplyTo] : []),
+      ...(Array.isArray(mail.references) ? mail.references : mail.references ? [mail.references] : []).reverse(),
+    ].map((x) => x.trim());
+    let enReponseA = cites.map((m) => this.etat.envois.find((e) => e.messageId === m)).find(Boolean)?.id;
     let corps = retirerCitation(mail.text ?? "");
 
     // Réponse par les boutons du calendrier : le fichier .ics indique la réunion et la réponse.
@@ -499,9 +517,11 @@ export class ConnecteurCourriel implements Connecteur {
       if (!/calendar|ics/i.test(piece.contentType) && !/\.ics$/i.test(piece.filename ?? "")) continue;
       const reponse = lireReponseIcs(piece.content.toString("utf8"));
       if (!reponse) continue;
-      const version =
-        reponse.version ?? this.etat.envois.filter((e) => e.reunionId === reponse.reunionId).at(-1)?.version ?? 1;
-      enReponseA ??= `INV-${reponse.reunionId}-v${version}`;
+      // Le jeton de l'UID doit être celui de l'invitation envoyée pour cette réunion.
+      const envoisReunion = this.etat.envois.filter((e) => e.reunionId === reponse.reunionId && e.jetonCalendrier === reponse.jeton);
+      if (envoisReunion.length === 0) continue;
+      const version = reponse.version ?? envoisReunion.at(-1)!.version;
+      enReponseA ??= envoisReunion.find((e) => e.version === version)?.id;
       const phrase = reponse.statut ? STATUTS_ICS[reponse.statut] : undefined;
       if (phrase) corps = corps ? `${corps}\n\n${phrase}` : phrase;
       break;

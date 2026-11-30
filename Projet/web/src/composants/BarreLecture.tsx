@@ -10,7 +10,7 @@ function resumer(d: { reunionsDetectees: string[]; courrielsSansRapport: number;
     d.courrielsSansRapport ? pluriel(d.courrielsSansRapport, "courriel sans rapport", "courriels sans rapport") : "",
     d.reponsesTraitees ? pluriel(d.reponsesTraitees, "réponse de participant", "réponses de participants") : "",
   ].filter(Boolean);
-  return parties.length ? parties.join(", ") : "aucun courriel lu avec succès";
+  return parties.length ? parties.join(", ") : "aucun nouveau courriel";
 }
 
 function ErreursLecture({ erreurs }: { erreurs: { courriel: string; message: string }[] }) {

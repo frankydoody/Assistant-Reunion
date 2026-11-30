@@ -272,7 +272,8 @@ Scénario complet avec l'IA simulée & 20 invitations, 6 mises à jour, 0 chevau
 Client Gemini contre un faux serveur & Reprise après 429, attente mesurée à part, quota épuisé détecté \\
 Période illisible renvoyée par l'IA & Ignorée et signalée dans l'historique de la réunion \\
 Interface dans un navigateur automatisé & Toutes les pages, démo complète et rechargement : aucune erreur de l'application \\
-Évaluation de Gemini (prompts v2, sans cache) & Détection 28/30, champs 71/80, réponses 11/11, moments à éviter 2/2 sans invention (section~\ref{sec:resultats}) \\
+Évaluation de Gemini (prompts v3, sans cache) & Détection 29/30, champs 74/80, réponses 11/11, moments à éviter 2/2 sans invention (section~\ref{sec:resultats}) \\
+Test sur une vraie boîte Gmail (prompts v3) & 5 courriels de test lus dans la boîte : 5/5 bien classés, date et heure précises respectées; les 2 courriels réels de l'auteur, analysés de nouveau avec le même texte et la même date : 2/2 \\
 Modèle de secours contre un faux serveur & Principal toujours en erreur 503 : le secours répond après 3 essais (6 s); désactivé pendant l'évaluation \\
 Boîte réelle de bout en bout (compte de test, vrais serveurs IMAP et SMTP, Gemini) & Demande lue, invitation \texttt{.ics} envoyée, refus par courriel rattaché à l'invitation et replanifié, acceptation par le bouton du calendrier reconnue, état rechargé après redémarrage; parcours refait dans l'interface \\
 Compte et accord d'envoi sur une boîte de test (\texttt{npm run tester-boite-reelle}) & 23/23 : mauvais mot de passe refusé, mot de passe jamais renvoyé, envoi sans accord ou avec un accord qui ne correspond pas refusé (aucun envoi), avec accord envoyé; passage en suivi automatique et activation de l'envoi automatique soumis à l'accord \\
@@ -288,6 +289,7 @@ Script de démarrage sur un poste neuf & \afaire{tester sur une autre machine ou
   \item \textbf{Fiabilité des appels :} reprise automatique après une erreur 429, 500 ou 503 (délai demandé par l'API, sinon attente exponentielle; 5 essais au plus), délai d'expiration de 90 secondes, arrêt immédiat quand le quota du jour est épuisé.
   \item \textbf{Cache des réponses :} une réponse de Gemini est gardée selon le modèle, le prompt et le schéma; relancer la démo ne consomme pas de quota.
   \item \textbf{Mesure du temps :} à la mi-parcours, 2 appels sur 40 dépassaient 30 secondes (30,9 s et 43,1 s) pour une moyenne de 5,1 s. Mon hypothèse : ce temps inclut les pauses imposées par la limite d'appels par minute. Le client note maintenant le nombre d'essais et le temps d'attente de chaque appel; l'évaluation sépare le \emph{temps total} du \emph{temps sans les pauses} (qui inclut encore l'aller-retour des requêtes refusées). La mesure a été vérifiée contre un faux serveur : 2 essais, 2 500 ms d'attente comptés à part, 350 ms de réponse. \textbf{L'évaluation finale contredit l'hypothèse} : les 2 appels au-dessus de 30 secondes (60,2 s et 47,6 s) n'ont eu aucune pause, ou une seule de 2 s. Seuls 5 appels sur 39 ont attendu, chaque fois 2 s. La lenteur vient de pics de latence de Gemini lui-même, qui touchent des courriels différents d'une évaluation à l'autre (N05 et R01 à la mi-parcours; M09 et R09 en version finale).
+  \item \textbf{Prompt d'analyse v3 (après un test sur une vraie boîte) :} deux courriels réels de l'auteur ont montré deux défauts que les données fictives ne révélaient pas. Un message d'essai (« un petit test pour discuter simplement et vérifier si tout fonctionne avec l'application de réunion ») était pris pour une demande de réunion; et une heure précise (« jeudi le 3 décembre à 14h30 ») donnait une période de durée nulle, rejetée par la validation. Le prompt exige maintenant une demande explicite de rencontre (« discuter » ou « réunion » ne suffisent pas), traite les dates précises et les heures précises (début à cette heure, fin selon la durée), et la validation accepte une heure précise. L'expéditeur, dont l'adresse vient de l'en-tête et non de l'IA, est toujours invité même s'il ne fait pas partie de l'équipe. Une réunion sans autre participant que le propriétaire est écartée. Sur 10 cas (les 2 courriels réels et 8 variantes), puis sur 5 courriels de test déposés dans la vraie boîte, tous les résultats sont corrects; l'évaluation complète v3 ne montre aucune régression (section~\ref{sec:resultats}).
   \item \textbf{Modèle de secours :} le 25 novembre, \texttt{gemini-3.1-flash-lite} a répondu « surcharge » (erreur 503) pendant des heures, alors que d'autres modèles répondaient avec la même clé. Si le modèle principal reste surchargé après 3 essais, dépasse 90 secondes ou n'a plus de quota, l'application passe à \texttt{gemini-3.5-flash-lite}. Le passage est visible dans le nom de l'IA affiché. L'évaluation désactive ce secours pour ne mesurer qu'un seul modèle.
   \item \textbf{Moments à éviter (après la mi-parcours) :} un refus n'excluait que le créneau refusé, et un participant absent toute la journée pouvait être réinvité le même jour. La réponse donne maintenant aussi la période indisponible, exclue de toutes les replanifications suivantes; si le moment proposé par le participant est complet, l'assistant cherche d'abord dans le reste de la même journée. Une réponse de test (R11 : Sarah, en formation toute la journée mercredi) a été ajoutée : la réunion est replanifiée le jeudi (figure~\ref{fig:eviter}).
 \end{itemize}
@@ -297,7 +299,7 @@ Script de démarrage sur un poste neuf & \afaire{tester sur une autre machine ou
 
 \subsection*{Performances de la solution}
 
-Les cibles de qualité du plan sont atteintes dans la version finale (prompts v2, évaluation du 28 novembre 2026 sans cache) : 93,3~\% des courriels bien classés (cible 90~\%), 88,8~\% des champs bien extraits (cible 85~\%) et 100~\% des réponses bien interprétées (cible 90~\%). La planification reste sans aucun conflit. La baisse par rapport à la mi-parcours ne vient pas du prompt d'analyse, identique : elle vient de 2 appels sur 30 restés sans réponse de Gemini en 90 secondes, comptés comme des erreurs. Sur les 39 appels qui ont répondu, la détection est de 28/28 et l'extraction de 71/72, avec la même seule erreur qu'à la mi-parcours (« Plan de développement professionnel » au lieu de « Mentorat »). Le temps moyen (5,0 s) respecte la cible, mais 2 appels sur 39 l'ont dépassée.
+Les cibles de qualité du plan sont atteintes dans la version finale (prompts v3, évaluation du 30 novembre 2026 sans cache) : 96,7~\% des courriels bien classés (cible 90~\%), 92,5~\% des champs bien extraits (cible 85~\%) et 100~\% des réponses bien interprétées (cible 90~\%). La planification reste sans aucun conflit. Le seul courriel manqué (M01) est un appel resté sans réponse de Gemini en 90 secondes, compté comme une erreur : sur les 29 appels qui ont répondu, la détection est de 29/29 et l'extraction de 74/76. Les deux erreurs restantes sont un sujet reformulé (« Plan de développement professionnel » au lieu de « Mentorat », comme à la mi-parcours) et une période commencée le lendemain de la réception au lieu du jour même (M14, « d'ici jeudi » reçu un mardi à 16 h 10). Le temps moyen (9,5 s) respecte la cible, mais 2 appels sur 40 l'ont dépassée (87,9 s et 60,4 s, avec seulement 2 s d'attente chacun) : Gemini était plus lent ce jour-là qu'à l'évaluation v2 (5,0 s). L'évaluation v2 du 28 novembre (prompt d'analyse identique à la v1) avait donné 28/30 et 71/80, ses 2 erreurs de détection étant aussi des délais dépassés.
 
 \subsection{Métriques clés}
 \label{sec:resultats}
@@ -307,28 +309,28 @@ Les cibles de qualité du plan sont atteintes dans la version finale (prompts v2
 \caption{Métriques clés (Gemini : \texttt{gemini-3.1-flash-lite})}
 \label{tab:resultats}
 \small
-\begin{tabularx}{\textwidth}{@{}Xrrr@{}}
+\begin{tabularx}{\textwidth}{@{}Xrrrr@{}}
 \toprule
-\textbf{Métrique} & \textbf{Mi-parcours (v1)} & \textbf{Final (v2)} & \textbf{Objectif initial} \\
+\textbf{Métrique} & \textbf{Mi-parcours (v1)} & \textbf{v2 (28 nov.)} & \textbf{Final (v3)} & \textbf{Objectif} \\
 \midrule
-Courriels correctement classés & 30/30 (100 \%) & 28/30 (93,3 \%) & 90 \% \\
-Champs extraits correctement & 79/80 (98,8 \%) & 71/80 (88,8 \%) & 85 \% \\
-Réponses bien interprétées & 10/10 (100 \%) & 11/11 (100 \%) & 90 \% \\
-Moments à éviter trouvés (sur 2) & -- & 2/2 & -- \\
-Moments à éviter inventés (sur 9) & -- & 0/9 & -- \\
-Créneaux sans conflit & 19/19 (100 \%) & 19/19 (100 \%) & 100 \% \\
-Demandes placées dans les dates demandées & 19/20 & 19/20 & -- \\
-Temps total moyen par appel & 5,1 s & 5,0 s & moins de 30 s \\
-Temps total maximum & 43,1 s & 60,2 s & moins de 30 s \\
-Appels au-dessus de 30 s & 2/40 & 2/39 & 0 \\
-Temps sans les pauses, maximum & non mesuré & 60,2 s & moins de 30 s \\
-Appels sans réponse en 90 s & 0 & 2/41 & -- \\
-Invitation sans confirmation & 0 & 0 & 0 \\
+Courriels correctement classés & 30/30 (100 \%) & 28/30 & 29/30 (96,7 \%) & 90 \% \\
+Champs extraits correctement & 79/80 (98,8 \%) & 71/80 & 74/80 (92,5 \%) & 85 \% \\
+Réponses bien interprétées & 10/10 (100 \%) & 11/11 & 11/11 (100 \%) & 90 \% \\
+Moments à éviter trouvés (sur 2) & -- & 2/2 & 2/2 & -- \\
+Moments à éviter inventés (sur 9) & -- & 0/9 & 0/9 & -- \\
+Créneaux sans conflit & 19/19 (100 \%) & 19/19 & 19/19 (100 \%) & 100 \% \\
+Demandes placées dans les dates demandées & 19/20 & 19/20 & 19/20 & -- \\
+Temps total moyen par appel & 5,1 s & 5,0 s & 9,5 s & moins de 30 s \\
+Temps total maximum & 43,1 s & 60,2 s & 87,9 s & moins de 30 s \\
+Appels au-dessus de 30 s & 2/40 & 2/39 & 2/40 & 0 \\
+Temps sans les pauses, maximum & non mesuré & 60,2 s & 85,9 s & moins de 30 s \\
+Appels sans réponse en 90 s & 0 & 2/41 & 1/41 & -- \\
+Invitation sans confirmation & 0 & 0 & 0 & 0 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-La version finale compte 41 appels (30 courriels et 11 réponses); les temps portent sur les 39 qui ont répondu. Les moments à éviter sont comptés à part : 9 réponses sur 11 n'en contiennent aucun, et un modèle qui n'en trouverait jamais obtiendrait déjà 9/11. Le tableau donne donc les périodes attendues bien trouvées et les périodes inventées. La comparaison porte sur les journées, ce qui suffit pour les données actuelles. La demande sans place (M12) n'est pas une erreur : l'assistant le signale et suggère une date au lieu d'en choisir une seul.
+La version finale compte 41 appels (30 courriels et 11 réponses); les temps portent sur les 40 qui ont répondu. Les moments à éviter sont comptés à part : 9 réponses sur 11 n'en contiennent aucun, et un modèle qui n'en trouverait jamais obtiendrait déjà 9/11. Le tableau donne donc les périodes attendues bien trouvées et les périodes inventées. La comparaison porte sur les journées, ce qui suffit pour les données actuelles. La demande sans place (M12) n'est pas une erreur : l'assistant le signale et suggère une date au lieu d'en choisir une seul.
 
 Le scénario complet (\texttt{npm run simuler}) enchaîne 30 courriels, 5 groupes de créneaux en double, 20 confirmations, 11 réponses et 2 décisions de l'utilisateur : 20 invitations et 6 mises à jour sont envoyées, sans aucun chevauchement dans les calendriers ni aucune réunion sur un moment à éviter.
 
@@ -339,7 +341,7 @@ La figure~\ref{fig:graphique} compare les résultats de Gemini à la mi-parcours
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{24-resultats-v1-v2.png}
-  \caption{Résultats de Gemini à la mi-parcours (v1) et dans la version finale (v2), comparés aux cibles du plan}
+  \caption{Résultats de Gemini à la mi-parcours (v1) et dans la version finale (v3), comparés aux cibles du plan}
   \label{fig:graphique}
 \end{figure}
 

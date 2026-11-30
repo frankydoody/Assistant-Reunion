@@ -2,7 +2,8 @@
 // utilisé sans passer par ici : les champs invalides sont corrigés ou retirés,
 // et chaque correction est notée comme avertissement.
 
-import { estDateValide } from "./dates";
+import { DUREE_PAR_DEFAUT_MINUTES } from "./creneaux";
+import { ajouterMinutes, estDateValide } from "./dates";
 import { ErreurIA } from "./erreurs";
 import type { ContexteAnalyse } from "./ia";
 import type { AnalyseCourriel, InterpretationReponse } from "./modele";
@@ -49,9 +50,12 @@ export function validerAnalyse(
     };
   }
 
-  // Participants : seulement des employés connus, sans doublon; l'expéditeur
-  // (s'il est employé) et le propriétaire de la boîte sont toujours inclus.
-  const connus = new Set(ctx.utilisateurs.map((u) => u.courriel));
+  // Participants : des employés connus, sans doublon; le propriétaire de la
+  // boîte et l'expéditeur sont toujours inclus. L'adresse de l'expéditeur vient
+  // de l'en-tête du courriel (elle n'est pas inventée par l'IA) : elle est
+  // gardée même si cette personne ne fait pas partie de l'équipe.
+  const expediteur = courriel.de.trim().toLowerCase();
+  const connus = new Set([...ctx.utilisateurs.map((u) => u.courriel), expediteur]);
   const proposes = Array.isArray(brut.participants) ? brut.participants : [];
   const participants: string[] = [];
   for (const p of proposes) {
@@ -62,11 +66,19 @@ export function validerAnalyse(
       participants.push(adresse);
     }
   }
-  for (const obligatoire of [ctx.proprietaire, courriel.de.toLowerCase()]) {
+  for (const obligatoire of [ctx.proprietaire, expediteur]) {
     if (connus.has(obligatoire) && !participants.includes(obligatoire)) {
       participants.push(obligatoire);
       avertissements.push(`Participant ajouté : ${obligatoire}.`);
     }
+  }
+  if (!ctx.utilisateurs.some((u) => u.courriel === expediteur)) {
+    avertissements.push(`L'expéditeur ne fait pas partie de l'équipe : ${expediteur} (invité quand même).`);
+  }
+  // Une réunion avec soi-même seulement n'en est pas une.
+  if (participants.filter((p) => p !== ctx.proprietaire).length === 0) {
+    avertissements.push("Aucun autre participant que le propriétaire de la boîte : pas une demande de réunion.");
+    return { analyse: { estReunion: false, sujet: null, participants: [], dureeMinutes: null, fenetre: null }, avertissements };
   }
 
   const sujetBrut = typeof brut.sujet === "string" ? brut.sujet.trim() : "";
@@ -80,7 +92,14 @@ export function validerAnalyse(
     else avertissements.push(`Durée invalide ignorée : ${String(d)}.`);
   }
 
-  const fenetre = validerFenetre(brut.fenetre, courriel.date, avertissements);
+  // Heure précise donnée sans fin (ou fin égale au début) : la réunion commence
+  // à cette heure; la fenêtre couvre la durée demandée (30 minutes par défaut).
+  let fenetreBrute = brut.fenetre;
+  if (estObjet(fenetreBrute) && estDateValide(fenetreBrute.debut) && (!fenetreBrute.fin || fenetreBrute.fin === fenetreBrute.debut)) {
+    fenetreBrute = { debut: fenetreBrute.debut, fin: ajouterMinutes(fenetreBrute.debut, dureeMinutes ?? DUREE_PAR_DEFAUT_MINUTES) };
+    avertissements.push("Heure précise demandée : la réunion est proposée à cette heure.");
+  }
+  const fenetre = validerFenetre(fenetreBrute, courriel.date, avertissements);
 
   return { analyse: { estReunion: true, sujet, participants, dureeMinutes, fenetre }, avertissements };
 }

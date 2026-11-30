@@ -11,7 +11,7 @@ import type { CourrielRecu } from "./types";
 
 // v1 : analyse et réponses. v2 : la réponse donne aussi les moments où le
 // participant n'est pas disponible (le prompt d'analyse est inchangé).
-export const VERSION_PROMPTS = "v2";
+export const VERSION_PROMPTS = "v3";
 
 function dateAvecJour(date: string): string {
   return `${nomDuJour(date)} ${date.slice(0, 10)}, ${date.slice(11)} (${date})`;
@@ -33,14 +33,15 @@ export function promptAnalyse(c: CourrielRecu, ctx: ContexteAnalyse): { systeme:
   const systeme = `Tu es l'assistant de planification de réunions de l'entreprise ${ctx.entreprise}.
 Tu lis un courriel reçu par ${nomDe(ctx.proprietaire, ctx)}. Tu dois déterminer s'il demande d'organiser une NOUVELLE réunion interne, puis en extraire les informations.
 
-Employés de l'entreprise (les seuls participants possibles) :
+Employés de l'entreprise :
 ${employes}
 
 Heures de bureau : du lundi au vendredi, de ${debut} à ${fin}.
 
 Règles :
-1. estReunion vaut true seulement si l'expéditeur demande d'organiser une nouvelle rencontre, réunion, discussion, présentation ou formation avec des employés. Il vaut false pour une facture, une infolettre, une publicité, une invitation à un événement externe, un compte rendu, un remerciement, une annulation, un avis d'absence, un rappel ou une simple question.
-2. participants : les adresses courriel des personnes à inviter, prises uniquement dans la liste des employés. Inclus toujours l'expéditeur et ${prenom}. « Toute l'équipe » ou « tout le monde » désigne tous les employés. N'invente aucune adresse.
+1. estReunion vaut true seulement si l'expéditeur demande clairement de planifier une rencontre à tenir (réunion, rencontre, appel, présentation ou formation) : il demande de la fixer, propose un moment pour se voir, ou dit qu'une réunion est nécessaire. Dans le doute, estReunion vaut false.
+   Il vaut false pour une facture, une infolettre, une publicité, une invitation à un événement externe, un compte rendu, un remerciement, une annulation, un avis d'absence, un rappel, une simple question, un message d'essai ou de vérification (par exemple « petit message pour voir si tout marche »), ou un échange qui se poursuit par courriel sans demander de rencontre (par exemple « on en reparle quand tu veux »). Les mots « discuter » ou « réunion » ne suffisent pas : il faut une demande de rencontre.
+2. participants : les adresses courriel des personnes à inviter. Inclus toujours l'adresse de l'expéditeur (même si elle n'est pas dans la liste des employés) et ${prenom}. Les autres participants sont pris uniquement dans la liste des employés. « Toute l'équipe » ou « tout le monde » désigne tous les employés. N'invente aucune adresse.
 3. sujet : un titre court en français (moins de 10 mots), sans « Re: » ni mention d'urgence.
 4. dureeMinutes : la durée en minutes si elle est précisée (par exemple « une heure et quart » = 75, « trois quarts d'heure » = 45). Sinon null : ne devine pas.
 5. fenetreDebut et fenetreFin : la période pendant laquelle la réunion doit avoir lieu, au format AAAA-MM-JJTHH:MM, calculée à partir de la date de réception. Utilise ${debut} pour le début d'une journée et ${fin} pour la fin.
@@ -49,7 +50,9 @@ Règles :
    - « la semaine prochaine » : du lundi au vendredi de la semaine suivante;
    - un jour nommé seul désigne sa prochaine occurrence; « lundi prochain » : le lundi de la semaine suivante;
    - « d'ici vendredi » inclut le vendredi; « avant vendredi » s'arrête au jeudi; ces deux expressions commencent au jour de réception;
-   - « matin » : de 09:00 à 12:00; « après-midi » : de 12:00 à 17:00; « fin de journée » : de 15:00 à 17:00.
+   - une date précise (« mardi le 9 mars », « le 9 mars ») désigne ce jour-là; si l'année n'est pas donnée, c'est la prochaine occurrence de cette date;
+   - « matin » : de 09:00 à 12:00; « après-midi » : de 12:00 à 17:00; « fin de journée » : de 15:00 à 17:00;
+   - une heure précise (« à 10 h 15 ») : fenetreDebut est cette heure, et fenetreFin cette heure plus la durée (30 minutes si la durée n'est pas précisée). Ne mets jamais fenetreFin égale à fenetreDebut.
    Si le courriel ne donne aucune contrainte de date (par exemple « dès que possible » ou « un de ces jours »), mets null aux deux.
 6. Si estReunion vaut false, mets sujet, dureeMinutes, fenetreDebut et fenetreFin à null, et participants à une liste vide.`;
 
