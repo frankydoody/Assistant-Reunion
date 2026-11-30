@@ -47,6 +47,11 @@ export function validerReponses(boite: BoiteReception, reponses: ReponseTest[]):
     const f = r.attendu.fenetre;
     if (f && (!dateValide(f.debut) || !dateValide(f.fin) || f.debut >= f.fin)) erreurs.push(`Réponse ${r.id} : fenêtre invalide`);
     if (f && r.attendu.type !== "deplacement") erreurs.push(`Réponse ${r.id} : seule une demande de déplacement a une fenêtre`);
+    const p = r.creneauPrevu;
+    if (p && (!dateValide(p.debut) || !dateValide(p.fin) || p.debut >= p.fin)) erreurs.push(`Réponse ${r.id} : moment prévu invalide`);
+    const i = r.attendu.indisponible;
+    if (i && (!dateValide(i.debut) || !dateValide(i.fin) || i.debut >= i.fin)) erreurs.push(`Réponse ${r.id} : période indisponible invalide`);
+    if (i && r.attendu.type === "acceptation") erreurs.push(`Réponse ${r.id} : une acceptation n'a pas de période indisponible`);
   }
   return erreurs;
 }

@@ -18,24 +18,55 @@ const CODES_A_REESSAYER = new Set([429, 500, 503]);
 
 const attendre = (ms: number) => new Promise((resoudre) => setTimeout(resoudre, ms));
 
-// Gemini retourne la fenêtre en deux champs à plat; on la regroupe pour la validation.
+// Le modèle ne répond pas (surcharge 500 ou 503 après toutes les reprises,
+// délai dépassé) : le modèle de secours peut prendre le relais.
+class ErreurIndisponible extends ErreurIA {}
+
+// Gemini retourne chaque période en deux champs à plat (fenetreDebut et
+// fenetreFin, indisponibleDebut et indisponibleFin); on les regroupe pour la validation.
 function regrouperFenetre(brut: unknown): unknown {
   if (typeof brut !== "object" || brut === null) return brut;
-  const { fenetreDebut, fenetreFin, ...reste } = brut as Record<string, unknown>;
-  const fenetre = fenetreDebut || fenetreFin ? { debut: fenetreDebut, fin: fenetreFin } : null;
-  return { ...reste, fenetre };
+  const resultat: Record<string, unknown> = { ...(brut as Record<string, unknown>) };
+  for (const nom of ["fenetre", "indisponible"]) {
+    const debut = resultat[`${nom}Debut`];
+    const fin = resultat[`${nom}Fin`];
+    const present = `${nom}Debut` in resultat || `${nom}Fin` in resultat;
+    delete resultat[`${nom}Debut`];
+    delete resultat[`${nom}Fin`];
+    if (present || nom === "fenetre") resultat[nom] = debut || fin ? { debut, fin } : null;
+  }
+  return resultat;
+}
+
+// Mesures du dernier appel, pour l'évaluation : le temps passé à attendre à
+// cause des limites d'appels (erreurs 429 et reprises) est compté à part du
+// temps de réponse de Gemini.
+export interface MesureAppel {
+  depuisCache: boolean;
+  essais: number; // requêtes HTTP envoyées (1 si aucune reprise)
+  attenteMs: number; // temps passé à attendre entre deux essais
+  modele: string; // modèle qui a répondu
 }
 
 export class AnalyseurGemini implements AnalyseurIA {
-  readonly nom: string;
-  dernierAppelDepuisCache = false;
+  dernierAppel: MesureAppel;
+  // Nombre d'appels où le modèle de secours a répondu à la place du principal.
+  appelsSecours = 0;
 
+  // modeleSecours : même clé, autre modèle, utilisé seulement si le principal
+  // reste indisponible. L'évaluation le désactive pour ne mesurer qu'un modèle.
   constructor(
     private readonly cle: string,
     private readonly modele: string,
     private readonly urlApi: string,
+    private readonly modeleSecours: string | null = null,
   ) {
-    this.nom = `gemini (${modele})`;
+    this.dernierAppel = { depuisCache: false, essais: 0, attenteMs: 0, modele };
+  }
+
+  get nom(): string {
+    const secours = this.appelsSecours > 0 ? `; secours ${this.modeleSecours} : ${this.appelsSecours} appel(s)` : "";
+    return `gemini (${this.modele}${secours})`;
   }
 
   async analyserCourriel(courriel: CourrielRecu, contexte: ContexteAnalyse): Promise<unknown> {
@@ -58,26 +89,46 @@ export class AnalyseurGemini implements AnalyseurIA {
       contents: [{ role: "user", parts: [{ text: message }] }],
       generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: schema },
     });
-    const cle = createHash("sha256").update(`${this.modele}\n${corps}`).digest("hex").slice(0, 32);
+    try {
+      return await this.appelerModele(this.modele, corps);
+    } catch (e) {
+      const secours = this.modeleSecours;
+      if (!secours || secours === this.modele || !(e instanceof ErreurIndisponible || e instanceof ErreurQuota)) throw e;
+      console.warn(`Gemini ${this.modele} indisponible (${e.message}) : modèle de secours ${secours}.`);
+      const attenteAvant = this.dernierAppel.attenteMs;
+      const essaisAvant = this.dernierAppel.essais;
+      const reponse = await this.appelerModele(secours, corps);
+      this.dernierAppel.attenteMs += attenteAvant;
+      this.dernierAppel.essais += essaisAvant;
+      this.appelsSecours++;
+      return reponse;
+    }
+  }
+
+  // La clé du cache contient le modèle : une réponse du modèle de secours ne
+  // remplace jamais celle du modèle principal.
+  private async appelerModele(modele: string, corps: string): Promise<unknown> {
+    const cle = createHash("sha256").update(`${modele}\n${corps}`).digest("hex").slice(0, 32);
     const fichier = join(DOSSIER_CACHE, `${cle}.json`);
     if (config.cacheIA && existsSync(fichier)) {
-      this.dernierAppelDepuisCache = true;
+      this.dernierAppel = { depuisCache: true, essais: 0, attenteMs: 0, modele };
       return JSON.parse(readFileSync(fichier, "utf8")).reponse;
     }
-    this.dernierAppelDepuisCache = false;
-    const reponse = await this.appelerApi(corps);
+    this.dernierAppel = { depuisCache: false, essais: 0, attenteMs: 0, modele };
+    const reponse = await this.appelerApi(modele, corps);
     if (config.cacheIA) {
       mkdirSync(DOSSIER_CACHE, { recursive: true });
-      writeFileSync(fichier, JSON.stringify({ modele: this.modele, date: new Date().toISOString(), reponse }, null, 2));
+      writeFileSync(fichier, JSON.stringify({ modele, date: new Date().toISOString(), reponse }, null, 2));
     }
     return reponse;
   }
 
-  private async appelerApi(corps: string): Promise<unknown> {
+  private async appelerApi(modele: string, corps: string): Promise<unknown> {
     for (let essai = 1; ; essai++) {
+      this.dernierAppel.essais = essai;
       let reponse: Response;
       try {
-        reponse = await fetch(`${this.urlApi}/models/${this.modele}:generateContent`, {
+        reponse = await fetch(`${this.urlApi}/models/${modele}:generateContent`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": this.cle },
           body: corps,
@@ -85,11 +136,8 @@ export class AnalyseurGemini implements AnalyseurIA {
         });
       } catch (e) {
         const expire = e instanceof Error && e.name === "TimeoutError";
-        throw new ErreurIA(
-          expire
-            ? `Gemini n'a pas répondu en ${DELAI_EXPIRATION_MS / 1000} secondes.`
-            : "Impossible de joindre l'API Gemini : vérifier la connexion Internet ou un pare-feu.",
-        );
+        if (expire) throw new ErreurIndisponible(`Gemini n'a pas répondu en ${DELAI_EXPIRATION_MS / 1000} secondes.`);
+        throw new ErreurIA("Impossible de joindre l'API Gemini : vérifier la connexion Internet ou un pare-feu.");
       }
 
       if (!reponse.ok) {
@@ -108,17 +156,25 @@ export class AnalyseurGemini implements AnalyseurIA {
           const heures = Math.floor(secondes / 3600);
           const minutes = Math.ceil((secondes % 3600) / 60);
           throw new ErreurQuota(
-            `Quota gratuit de Gemini épuisé${limite ? ` (${limite} requêtes par jour pour ${this.modele})` : ""}. ` +
+            `Quota gratuit de Gemini épuisé${limite ? ` (${limite} requêtes par jour pour ${modele})` : ""}. ` +
               `Réessayer dans environ ${heures ? `${heures} h ` : ""}${minutes} min, ou choisir un autre modèle (GEMINI_MODELE dans .env).`,
           );
         }
-        if (CODES_A_REESSAYER.has(reponse.status) && essai < ESSAIS_MAX) {
+        // Surcharge du modèle principal avec un secours disponible : 3 essais
+        // suffisent (environ 6 s), le secours prend ensuite le relais.
+        const surcharge = reponse.status === 500 || reponse.status === 503;
+        const essaisMax = surcharge && modele === this.modele && this.modeleSecours ? 3 : ESSAIS_MAX;
+        if (CODES_A_REESSAYER.has(reponse.status) && essai < essaisMax) {
           // Limite par minute : on attend le délai demandé, puis on réessaie.
           const delai = Number.isFinite(secondes) ? secondes * 1000 + 500 : 2000 * 2 ** (essai - 1);
-          await attendre(Math.min(delai, ATTENTE_MAX_MS));
+          const pause = Math.min(delai, ATTENTE_MAX_MS);
+          await attendre(pause);
+          this.dernierAppel.attenteMs += pause;
           continue;
         }
-        throw new ErreurIA(`Gemini a refusé la requête (code ${reponse.status}) : ${message}`);
+        const texteErreur = `Gemini a refusé la requête (code ${reponse.status}) : ${message}`;
+        if (reponse.status === 500 || reponse.status === 503) throw new ErreurIndisponible(texteErreur);
+        throw new ErreurIA(texteErreur);
       }
 
       const json = (await reponse.json()) as {

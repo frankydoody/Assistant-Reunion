@@ -5,6 +5,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const RACINE_PROJET = join(dirname(fileURLToPath(import.meta.url)), "..");
+// Boîte réelle : compte, équipe, options et état (jamais envoyés sur GitHub).
+export const DOSSIER_LOCAL = process.env.DONNEES_LOCALES?.trim() || join(RACINE_PROJET, "donnees-locales");
 
 // Charge Projet/.env s'il existe, sans écraser les variables déjà définies.
 function chargerFichierEnv(): void {
@@ -36,6 +38,27 @@ export const config = {
   delaiEntreAppelsMs: Number(process.env.GEMINI_DELAI_MS ?? 4000),
   // Garder les réponses de Gemini dans cache-ia/ (« non » pour désactiver).
   cacheIA: process.env.CACHE_IA?.trim().toLowerCase() !== "non",
+  // Modèle de secours, avec la même clé, quand le modèle principal reste
+  // surchargé (erreur 503 ou délai dépassé) après toutes les reprises. Vide : aucun.
+  modeleSecours: (process.env.GEMINI_MODELE_SECOURS ?? "gemini-3.5-flash-lite").trim() || null,
+};
+
+// Mode « boîte réelle » : connecteur IMAP (lecture) et SMTP (envoi).
+// Serveurs devinés pour Gmail si l'adresse se termine par gmail.com.
+const adresse = process.env.COURRIEL_ADRESSE?.trim().toLowerCase() || null;
+const gmail = adresse?.endsWith("@gmail.com") ?? false;
+export const configCourriel = {
+  adresse,
+  // Mot de passe d'application (Gmail : validation en 2 étapes, puis « Mots de passe des applications »).
+  motDePasse: process.env.COURRIEL_MOT_DE_PASSE?.replace(/\s+/g, "") || null,
+  imapHote: process.env.IMAP_HOTE?.trim() || (gmail ? "imap.gmail.com" : null),
+  imapPort: Number(process.env.IMAP_PORT ?? 993),
+  smtpHote: process.env.SMTP_HOTE?.trim() || (gmail ? "smtp.gmail.com" : null),
+  smtpPort: Number(process.env.SMTP_PORT ?? 465),
+  // Fuseau horaire des dates (courriels reçus, invitations envoyées).
+  fuseau: process.env.FUSEAU_HORAIRE?.trim() || Intl.DateTimeFormat().resolvedOptions().timeZone,
+  // Courriels plus anciens que ce nombre de jours ignorés à la première connexion.
+  joursHistorique: Number(process.env.COURRIEL_JOURS_HISTORIQUE ?? 2),
 };
 
 // Nombre de replanifications automatiques permises par réunion avant de

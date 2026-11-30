@@ -1,5 +1,5 @@
 {
-  "description": "Réponses fictives de participants aux invitations. Chaque réponse répond à la dernière invitation envoyée pour la demande indiquée.",
+  "description": "Réponses fictives de participants aux invitations. Chaque réponse répond à la dernière invitation envoyée pour la demande indiquée. R11 a été ajoutée après la mi-parcours pour tester les moments à éviter (indisponible); elle répond à l'invitation mise à jour après R03 (creneauPrevu).",
   "reponses": [
     { "id": "R01", "demande": "M01", "de": "olivier.gagnon@atelierboreal.example", "date": "2026-10-19T09:10",
       "corps": "Parfait, j'y serai.\n\nOlivier",
@@ -18,7 +18,7 @@
       "attendu": { "type": "acceptation", "fenetre": null } },
     { "id": "R06", "demande": "M08", "de": "mathieu.lavoie@atelierboreal.example", "date": "2026-10-20T08:15",
       "corps": "Mercredi je suis pris, mais jeudi après-midi je suis libre.\n\nMathieu",
-      "attendu": { "type": "deplacement", "fenetre": { "debut": "2026-10-22T12:00", "fin": "2026-10-22T17:00" } } },
+      "attendu": { "type": "deplacement", "fenetre": { "debut": "2026-10-22T12:00", "fin": "2026-10-22T17:00" }, "indisponible": { "debut": "2026-10-21T09:00", "fin": "2026-10-21T17:00" } } },
     { "id": "R07", "demande": "M15", "de": "lea.fortin@atelierboreal.example", "date": "2026-10-21T09:00",
       "corps": "Merci, c'est noté!\n\nLéa",
       "attendu": { "type": "acceptation", "fenetre": null } },
@@ -30,6 +30,10 @@
       "attendu": { "type": "acceptation", "fenetre": null } },
     { "id": "R10", "demande": "M11", "de": "lea.fortin@atelierboreal.example", "date": "2026-10-20T11:45",
       "corps": "Je préférerais en fin de journée jeudi, si c'est possible.\n\nLéa",
-      "attendu": { "type": "deplacement", "fenetre": { "debut": "2026-10-22T15:00", "fin": "2026-10-22T17:00" } } }
+      "attendu": { "type": "deplacement", "fenetre": { "debut": "2026-10-22T15:00", "fin": "2026-10-22T17:00" } } },
+    { "id": "R11", "demande": "M02", "de": "sarah.bouchard@atelierboreal.example", "date": "2026-10-19T13:40",
+      "creneauPrevu": { "debut": "2026-10-21T14:00", "fin": "2026-10-21T15:00" },
+      "corps": "Malheureusement, je suis en formation à l'extérieur toute la journée mercredi. Je ne pourrai pas y être.\n\nSarah",
+      "attendu": { "type": "refus", "fenetre": null, "indisponible": { "debut": "2026-10-21T09:00", "fin": "2026-10-21T17:00" } } }
   ]
 }

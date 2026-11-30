@@ -1,0 +1,531 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{lmodern}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\headheight}{14pt}
+\setlength{\parskip}{6pt}
+\setlength{\parindent}{0pt}
+\onehalfspacing
+\graphicspath{{../rapport-mi-parcours/figures/}}
+
+\definecolor{fondcode}{HTML}{F3F4F6}
+\definecolor{afaire}{HTML}{C62828}
+\lstset{
+  basicstyle=\ttfamily\footnotesize\linespread{1.0}\selectfont,
+  backgroundcolor=\color{fondcode},
+  frame=single, rulecolor=\color{fondcode},
+  breaklines=true, breakatwhitespace=true, columns=fullflexible,
+  keepspaces=true, showstringspaces=false, xleftmargin=4pt, xrightmargin=4pt,
+  extendedchars=true, inputencoding=utf8,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {â}{{\^a}}1 {ç}{{\c{c}}}1
+           {ô}{{\^o}}1 {î}{{\^i}}1 {û}{{\^u}}1 {ù}{{\`u}}1 {É}{{\'E}}1 {À}{{\`A}}1
+           {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {’}{{'}}1
+}
+
+% Marque les passages qui attendent une mesure réelle. À retirer avant la remise.
+\newcommand{\afaire}[1]{\textcolor{afaire}{\textbf{[À FAIRE : #1]}}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small INF 5114 -- Rapport final}
+\fancyhead[R]{\small Francis Côté}
+\fancyfoot[C]{\thepage}
+
+\newcommand{\depot}{\url{https://github.com/frankydoody/Assistant-Reunion}}
+
+\begin{document}
+
+% ---------- Page titre ----------
+\begin{titlepage}
+  \centering
+  {\Large Université TÉLUQ\par}
+  \vspace{3.5cm}
+  {\large INF 5114\par}
+  \vspace{0.4cm}
+  {\large Rapport final\par}
+  \vspace{2cm}
+  \rule{\textwidth}{0.6pt}\par
+  \vspace{0.6cm}
+  {\LARGE\bfseries Assistant IA de planification\\[4pt] de réunions pour PME\par}
+  \vspace{0.6cm}
+  \rule{\textwidth}{0.6pt}\par
+  \vspace{2.5cm}
+  {\large Présenté par\par}
+  \vspace{0.2cm}
+  {\large\bfseries Francis Côté\par}
+  \vspace{1.2cm}
+  {\large Dépôt du projet\par}
+  \vspace{0.2cm}
+  {\large\depot\par}
+  \vfill
+  {\large \afaire{date de remise (semaine 14)}\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\newpage
+\listoffigures
+\listoftables
+\newpage
+\pagenumbering{arabic}
+
+% =====================================================================
+\section{Contexte et problématique}
+
+\subsection*{Problématique d'entreprise}
+
+Dans une petite entreprise de 4 à 5 employés, il n'y a généralement pas d'adjoint administratif. Les demandes de réunion arrivent par courriel, mêlées aux factures, aux infolettres et aux échanges courants. Pour chacune, quelqu'un doit repérer la demande, comprendre qui doit participer, combien de temps prévoir et à quel moment, comparer à la main les agendas de chaque personne, envoyer les invitations, puis suivre les réponses. Ce travail est répétitif et source d'erreurs : une demande passe inaperçue, deux réunions tombent au même moment, un participant est oublié ou un refus n'est jamais traité.
+
+\subsection*{Objectifs du projet}
+
+Développer un assistant qui lit les courriels entrants d'un employé, détecte avec un modèle de langage (Gemini) ceux qui demandent une réunion, trouve un moment libre dans les calendriers de l'équipe, envoie les invitations après la confirmation de l'utilisateur, puis suit les réponses des participants. Le plan de projet fixait les métriques suivantes, mesurées sur des données entièrement fictives :
+\begin{itemize}
+  \item au moins 90~\% des courriels correctement classés (demande de réunion ou non);
+  \item au moins 85~\% des champs extraits correctement (sujet, participants, durée, contraintes de date);
+  \item 100~\% des créneaux retenus sans conflit avec les calendriers;
+  \item au moins 90~\% des réponses des participants correctement interprétées (acceptation, refus ou demande de déplacement);
+  \item moins de 30 secondes de traitement par courriel;
+  \item aucune invitation sans confirmation de l'utilisateur, et aucune réponse traitée automatiquement si l'utilisateur n'a pas choisi ce mode pour la réunion.
+\end{itemize}
+
+\subsection*{Contexte}
+
+Le projet porte sur une PME de services fictive, « Atelier Boréal », de 5 employés aux rôles distincts (directrice, technicien principal, responsable des finances, développeur, responsable des ressources humaines). Chacun gère sa propre boîte de réception et son propre agenda. L'assistant travaille pour la directrice, qui reçoit la plupart des demandes. Aucune donnée réelle n'est utilisée.
+
+\subsection*{Importance}
+
+Pour une PME, le temps passé à coordonner des réunions est du temps retiré au travail facturable; j'avais estimé dans le plan à environ 5 minutes la planification manuelle d'une réunion. Le problème est aussi qualitatif : une demande oubliée ou un conflit d'horaire nuit à la relation avec un client. Les outils de prise de rendez-vous existants supposent une demande déjà structurée dans un formulaire; ici, la demande est rédigée librement (« faudrait qu'on se jase du dossier avec Sarah avant vendredi »), ce qui exige la compréhension du langage naturel. C'est l'apport de l'IA générative dans ce projet.
+
+% =====================================================================
+\section{Méthodologie}
+
+\subsection*{Approche générale}
+
+Le projet a suivi quatre étapes : (1) analyse des besoins par la construction d'un jeu de données fictif représentatif, avec les résultats attendus; (2) conception et implémentation selon le principe \textbf{« Gemini lit, le code décide »}; (3) tests et mesure de la qualité de l'IA par des scripts qui comparent ses sorties aux résultats attendus; (4) après la mi-parcours, corrections ciblées des faiblesses mesurées. Chaque décision, difficulté et test est consigné dans le journal de bord du projet (\texttt{Documentations/journal-de-bord.md}).
+
+\subsection{Analyse des besoins}
+
+Comme le projet exige des données fictives, l'analyse a consisté à construire un jeu de données qui représente fidèlement la réalité d'une PME, avec ses cas faciles et difficiles, puis à en tirer les règles que l'assistant doit appliquer.
+
+\textbf{Sources de données.}
+\begin{itemize}
+  \item La boîte de réception de la directrice : 30 courriels, dont 20 demandes de réunion et 10 courriels sans rapport (tableau~\ref{tab:donnees}).
+  \item Les calendriers des 5 employés sur deux semaines : 40 événements existants.
+  \item 11 réponses de participants à des invitations (10 à la mi-parcours, une ajoutée ensuite) : 5 acceptations, 3 refus et 3 demandes de déplacement.
+\end{itemize}
+Chaque courriel et chaque réponse est accompagné du résultat attendu (demande ou non, sujet, participants, durée, dates), ce qui permet de mesurer l'IA automatiquement.
+
+\begin{table}[H]
+\centering
+\caption{Composition du jeu de données fictif}
+\label{tab:donnees}
+\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Catégorie} & \textbf{Exemples dans les données} \\
+\midrule
+Courriels sans rapport (10) & Facture, infolettre, compte rendu, document joint, avis de mot de passe, avis d'absence, question sur les tarifs, remerciement, webinaire externe, réunion annulée \\
+Demandes complètes & Participants, durée et dates précisés (« une heure avec Mathieu, mardi ou mercredi ») \\
+Durée absente (3) & « Il faudrait se rencontrer rapidement jeudi après-midi » \\
+Aucune date (2) & « On devrait faire le point bientôt, trouve-nous un moment » \\
+Toute l'équipe (6) & « Une réunion de toute l'équipe », « avec le reste de l'équipe » \\
+Expressions de temps variées & « d'ici vendredi », « avant vendredi », « lundi prochain », « au début de la semaine prochaine » \\
+Ton familier ou urgent & « Faudrait qu'on se jase du dossier », « URGENT -- panne chez le client » \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Constats tirés de l'analyse.}
+\begin{itemize}
+  \item 10 types de courriels mentionnent une réunion, une date ou une personne sans demander de rencontre : la détection ne peut pas reposer sur des mots-clés.
+  \item 3 demandes sur 20 ne précisent pas la durée et 2 ne donnent aucune date : l'assistant applique des règles par défaut (30 minutes, plage de recherche de l'utilisateur) et le signale.
+  \item Les demandes reçues le même jour se disputent les mêmes créneaux : 5 groupes de créneaux en double et une demande sans aucune place libre. Ces cas, absents du plan, ont mené à des fonctionnalités dédiées.
+  \item Plusieurs créneaux tombaient sur l'heure du dîner : d'où des préférences propres à chaque utilisateur.
+\end{itemize}
+
+\textbf{Outils utilisés :} TypeScript et des scripts exécutables avec \texttt{tsx} (\texttt{verifier-donnees} pour la cohérence des données, \texttt{tester-creneaux} pour la planification sur les résultats attendus, avant toute IA), JSON pour les données, Git pour le suivi des versions.
+
+\subsection{Conception et implémentation}
+
+L'application est un serveur Node.js en TypeScript et un tableau de bord React installable (application web progressive). Le partage des rôles est strict : Gemini ne fait que comprendre du texte libre (détection, extraction, interprétation des réponses); la recherche de créneaux, les conflits, les invitations et le suivi sont du code déterministe, et une couche de validation contrôle chaque sortie du modèle avant qu'elle ait un effet. Une interface « connecteur » sépare l'assistant des courriels et des calendriers (figure~\ref{fig:architecture}). Deux connecteurs sont réalisés : le connecteur fictif (mode démo, données de l'Atelier Boréal) et un connecteur \emph{boîte réelle}, qui lit une vraie boîte par IMAP et envoie les invitations par SMTP avec un fichier de calendrier (\texttt{.ics}). Le compte se configure depuis l'écran d'accueil : Gmail ou autre fournisseur par mot de passe d'application, Outlook.com et Microsoft 365 par OAuth (Microsoft n'accepte plus de mot de passe pour IMAP et SMTP). Avec une boîte réelle, le serveur refuse tout envoi sans l'accord explicite de l'utilisateur, et chaque opération peut être automatisée au choix. Lire aussi les vrais calendriers de l'équipe demanderait un connecteur Google ou Microsoft supplémentaire, sans modifier l'assistant.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{20-architecture.png}
+  \caption{Architecture de la solution}
+  \label{fig:architecture}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{22-deroulement.png}
+  \caption{Traitement d'une demande, du courriel reçu au suivi des réponses}
+  \label{fig:deroulement}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{21-cycle-de-vie.png}
+  \caption{Cycle de vie d'une réunion gérée par l'assistant}
+  \label{fig:cycle}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Fonctionnalités du plan et état final}
+\label{tab:fonctions}
+\small
+\begin{tabularx}{\textwidth}{@{}Xl@{}}
+\toprule
+\textbf{Fonctionnalité} & \textbf{État} \\
+\midrule
+Vue sur les courriels entrants et lecture de chaque nouveau courriel & Livrée \\
+Détection par Gemini des demandes de réunion & Livrée \\
+Extraction du sujet, des participants, de la durée et des contraintes de date & Livrée \\
+Recherche du premier créneau commun libre, pendant les heures de bureau & Livrée \\
+Ajout au calendrier et invitations après confirmation de l'utilisateur & Livrée \\
+Choix du suivi automatique ou manuel, replanification (2 fois au plus) & Livrée \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{Ajouts en cours de projet}} \\
+Préférences par utilisateur (dîner, hors bureau, plage de recherche) & Livrée \\
+Créneaux en double : choix de la réunion prioritaire & Livrée \\
+Date à confirmer quand aucune place n'existe & Livrée \\
+Moments à éviter tirés des réponses des participants & Livrée (après la mi-parcours) \\
+Mesure séparée du temps de réponse et du temps d'attente & Livrée (après la mi-parcours) \\
+Application installable, mode démo et script de démarrage & Livrée \\
+Boîte réelle : IMAP, SMTP et invitations \texttt{.ics} & Livrée (après la mi-parcours) \\
+Modèle Gemini de secours quand le modèle principal est surchargé & Livrée (après la mi-parcours) \\
+Compte configurable à l'écran : Gmail, Outlook.com, Microsoft 365, autre & Livrée (après la mi-parcours) \\
+Accord obligatoire avant chaque envoi réel; automatisation au choix par opération & Livrée (après la mi-parcours) \\
+\midrule
+Lecture des vrais calendriers de l'équipe (Google Agenda, Microsoft) & Non réalisée (facultative) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Extraits de code clés.} La sortie du modèle est imposée par un schéma JSON, et l'appel est fait à température 0 pour obtenir des résultats reproductibles (listing~\ref{lst:appel}). Le prompt des réponses (version 2) demande en plus la période où le participant dit ne pas être libre (listing~\ref{lst:prompt}); le code exclut ensuite ces périodes lors de toute replanification (listing~\ref{lst:exclus}).
+
+\begin{lstlisting}[caption={Configuration de l'appel à Gemini (extrait de \texttt{src/ia-gemini.ts})},label={lst:appel}]
+const corps = JSON.stringify({
+  systemInstruction: { parts: [{ text: systeme }] },
+  contents: [{ role: "user", parts: [{ text: message }] }],
+  generationConfig: {
+    temperature: 0,
+    responseMimeType: "application/json",
+    responseSchema: schema,   // champs imposés, ex. type, indisponibleDebut
+  },
+});
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Règle ajoutée au prompt des réponses, version 2 (extrait de \texttt{src/prompts.ts})},label={lst:prompt}]
+indisponibleDebut et indisponibleFin : si le participant nomme une période
+où il n'est PAS disponible (par exemple « mardi je suis en déplacement » ou
+« absent lundi matin »), cette période. Ne compte pas le moment prévu de la
+réunion lui-même lorsqu'il est seulement désigné par « ce moment-là » ou
+« à cette heure » : mets alors null aux deux. Mets aussi null aux deux pour
+une acceptation.
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Créneaux exclus lors d'une replanification (extrait de \texttt{src/assistant.ts})},label={lst:exclus}]
+const bloques = [
+  ...this.reservations(),                   // propositions non confirmées
+  ...r.creneauxRefuses.map((creneau) =>     // créneaux déjà refusés
+    ({ participants: r.participants, creneau })),
+  ...r.indisponibilites.map((i) =>          // moments à éviter (prompts v2)
+    ({ participants: [i.participant], creneau: i.fenetre })),
+];
+\end{lstlisting}
+
+\textbf{Outils utilisés :} Node.js 20, TypeScript, Express (API REST du serveur), React 18 et Vite (tableau de bord), API REST de Gemini (modèle \texttt{gemini-3.1-flash-lite}, secours \texttt{gemini-3.5-flash-lite}) avec sortie JSON structurée, \texttt{imapflow}, \texttt{mailparser} et \texttt{nodemailer} (boîte réelle), Mermaid pour les diagrammes, un navigateur automatisé (Playwright) pour tester l'interface.
+
+\subsection{Tests et optimisation}
+
+\textbf{Tests.} Chaque partie est testée par un script reproductible, avec une IA simulée (sans appel externe) ou avec Gemini (tableau~\ref{tab:tests}). L'évaluation de Gemini porte sur les 30 courriels et les 11 réponses; chaque sortie est comparée au résultat attendu, et les dates sont jugées selon le créneau qu'elles produisent.
+
+\begin{table}[H]
+\centering
+\caption{Principaux tests}
+\label{tab:tests}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}X@{}}
+\toprule
+\textbf{Test} & \textbf{Résultat} \\
+\midrule
+Validation des données fictives & 5 utilisateurs, 40 événements, 30 courriels, 11 réponses : valides \\
+Vérification des types (\texttt{npm run typecheck}) & Aucune erreur, serveur et interface \\
+Recherche de créneaux sur les 20 demandes & 19 placées, 1 date à confirmer, 0 conflit, préférences respectées \\
+Scénario complet avec l'IA simulée & 20 invitations, 6 mises à jour, 0 chevauchement, aucune réunion sur un moment à éviter \\
+Client Gemini contre un faux serveur & Reprise après 429, attente mesurée à part, quota épuisé détecté \\
+Période illisible renvoyée par l'IA & Ignorée et signalée dans l'historique de la réunion \\
+Interface dans un navigateur automatisé & Toutes les pages, démo complète et rechargement : aucune erreur de l'application \\
+Évaluation de Gemini (prompts v2, sans cache) & Détection 28/30, champs 71/80, réponses 11/11, moments à éviter 2/2 sans invention (section~\ref{sec:resultats}) \\
+Modèle de secours contre un faux serveur & Principal toujours en erreur 503 : le secours répond après 3 essais (6 s); désactivé pendant l'évaluation \\
+Boîte réelle de bout en bout (compte de test, vrais serveurs IMAP et SMTP, Gemini) & Demande lue, invitation \texttt{.ics} envoyée, refus par courriel rattaché à l'invitation et replanifié, acceptation par le bouton du calendrier reconnue, état rechargé après redémarrage; parcours refait dans l'interface \\
+Compte et accord d'envoi sur une boîte de test (\texttt{npm run tester-boite-reelle}) & 23/23 : mauvais mot de passe refusé, mot de passe jamais renvoyé, envoi sans accord ou avec un accord qui ne correspond pas refusé (aucun envoi), avec accord envoyé; passage en suivi automatique et activation de l'envoi automatique soumis à l'accord \\
+Connexion Microsoft, automatisations et envoi en panne (\texttt{npm run tester-automatisation}) & 18/18 contre un faux serveur Microsoft et en démo; après une panne SMTP, aucune réunion faussement confirmée. Connexion Microsoft non testée avec un vrai compte \\
+Script de démarrage sur un poste neuf & \afaire{tester sur une autre machine ou une machine virtuelle} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Optimisations.}
+\begin{itemize}
+  \item \textbf{Prompts :} règles explicites pour les expressions de temps (« d'ici vendredi » inclut le vendredi, « avant vendredi » s'arrête au jeudi) et exemples volontairement différents des données de test, pour ne pas gonfler les résultats.
+  \item \textbf{Fiabilité des appels :} reprise automatique après une erreur 429, 500 ou 503 (délai demandé par l'API, sinon attente exponentielle; 5 essais au plus), délai d'expiration de 90 secondes, arrêt immédiat quand le quota du jour est épuisé.
+  \item \textbf{Cache des réponses :} une réponse de Gemini est gardée selon le modèle, le prompt et le schéma; relancer la démo ne consomme pas de quota.
+  \item \textbf{Mesure du temps :} à la mi-parcours, 2 appels sur 40 dépassaient 30 secondes (30,9 s et 43,1 s) pour une moyenne de 5,1 s. Mon hypothèse : ce temps inclut les pauses imposées par la limite d'appels par minute. Le client note maintenant le nombre d'essais et le temps d'attente de chaque appel; l'évaluation sépare le \emph{temps total} du \emph{temps sans les pauses} (qui inclut encore l'aller-retour des requêtes refusées). La mesure a été vérifiée contre un faux serveur : 2 essais, 2 500 ms d'attente comptés à part, 350 ms de réponse. \textbf{L'évaluation finale contredit l'hypothèse} : les 2 appels au-dessus de 30 secondes (60,2 s et 47,6 s) n'ont eu aucune pause, ou une seule de 2 s. Seuls 5 appels sur 39 ont attendu, chaque fois 2 s. La lenteur vient de pics de latence de Gemini lui-même, qui touchent des courriels différents d'une évaluation à l'autre (N05 et R01 à la mi-parcours; M09 et R09 en version finale).
+  \item \textbf{Modèle de secours :} le 25 novembre, \texttt{gemini-3.1-flash-lite} a répondu « surcharge » (erreur 503) pendant des heures, alors que d'autres modèles répondaient avec la même clé. Si le modèle principal reste surchargé après 3 essais, dépasse 90 secondes ou n'a plus de quota, l'application passe à \texttt{gemini-3.5-flash-lite}. Le passage est visible dans le nom de l'IA affiché. L'évaluation désactive ce secours pour ne mesurer qu'un seul modèle.
+  \item \textbf{Moments à éviter (après la mi-parcours) :} un refus n'excluait que le créneau refusé, et un participant absent toute la journée pouvait être réinvité le même jour. La réponse donne maintenant aussi la période indisponible, exclue de toutes les replanifications suivantes; si le moment proposé par le participant est complet, l'assistant cherche d'abord dans le reste de la même journée. Une réponse de test (R11 : Sarah, en formation toute la journée mercredi) a été ajoutée : la réunion est replanifiée le jeudi (figure~\ref{fig:eviter}).
+\end{itemize}
+
+% =====================================================================
+\section{Résultats}
+
+\subsection*{Performances de la solution}
+
+Les cibles de qualité du plan sont atteintes dans la version finale (prompts v2, évaluation du 28 novembre 2026 sans cache) : 93,3~\% des courriels bien classés (cible 90~\%), 88,8~\% des champs bien extraits (cible 85~\%) et 100~\% des réponses bien interprétées (cible 90~\%). La planification reste sans aucun conflit. La baisse par rapport à la mi-parcours ne vient pas du prompt d'analyse, identique : elle vient de 2 appels sur 30 restés sans réponse de Gemini en 90 secondes, comptés comme des erreurs. Sur les 39 appels qui ont répondu, la détection est de 28/28 et l'extraction de 71/72, avec la même seule erreur qu'à la mi-parcours (« Plan de développement professionnel » au lieu de « Mentorat »). Le temps moyen (5,0 s) respecte la cible, mais 2 appels sur 39 l'ont dépassée.
+
+\subsection{Métriques clés}
+\label{sec:resultats}
+
+\begin{table}[H]
+\centering
+\caption{Métriques clés (Gemini : \texttt{gemini-3.1-flash-lite})}
+\label{tab:resultats}
+\small
+\begin{tabularx}{\textwidth}{@{}Xrrr@{}}
+\toprule
+\textbf{Métrique} & \textbf{Mi-parcours (v1)} & \textbf{Final (v2)} & \textbf{Objectif initial} \\
+\midrule
+Courriels correctement classés & 30/30 (100 \%) & 28/30 (93,3 \%) & 90 \% \\
+Champs extraits correctement & 79/80 (98,8 \%) & 71/80 (88,8 \%) & 85 \% \\
+Réponses bien interprétées & 10/10 (100 \%) & 11/11 (100 \%) & 90 \% \\
+Moments à éviter trouvés (sur 2) & -- & 2/2 & -- \\
+Moments à éviter inventés (sur 9) & -- & 0/9 & -- \\
+Créneaux sans conflit & 19/19 (100 \%) & 19/19 (100 \%) & 100 \% \\
+Demandes placées dans les dates demandées & 19/20 & 19/20 & -- \\
+Temps total moyen par appel & 5,1 s & 5,0 s & moins de 30 s \\
+Temps total maximum & 43,1 s & 60,2 s & moins de 30 s \\
+Appels au-dessus de 30 s & 2/40 & 2/39 & 0 \\
+Temps sans les pauses, maximum & non mesuré & 60,2 s & moins de 30 s \\
+Appels sans réponse en 90 s & 0 & 2/41 & -- \\
+Invitation sans confirmation & 0 & 0 & 0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La version finale compte 41 appels (30 courriels et 11 réponses); les temps portent sur les 39 qui ont répondu. Les moments à éviter sont comptés à part : 9 réponses sur 11 n'en contiennent aucun, et un modèle qui n'en trouverait jamais obtiendrait déjà 9/11. Le tableau donne donc les périodes attendues bien trouvées et les périodes inventées. La comparaison porte sur les journées, ce qui suffit pour les données actuelles. La demande sans place (M12) n'est pas une erreur : l'assistant le signale et suggère une date au lieu d'en choisir une seul.
+
+Le scénario complet (\texttt{npm run simuler}) enchaîne 30 courriels, 5 groupes de créneaux en double, 20 confirmations, 11 réponses et 2 décisions de l'utilisateur : 20 invitations et 6 mises à jour sont envoyées, sans aucun chevauchement dans les calendriers ni aucune réunion sur un moment à éviter.
+
+\subsection{Visualisation des résultats}
+
+La figure~\ref{fig:graphique} compare les résultats de Gemini à la mi-parcours et dans la version finale aux cibles du plan.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{24-resultats-v1-v2.png}
+  \caption{Résultats de Gemini à la mi-parcours (v1) et dans la version finale (v2), comparés aux cibles du plan}
+  \label{fig:graphique}
+\end{figure}
+
+Les captures suivantes montrent le produit final sur les données fictives : l'écran « À traiter » après la lecture des 30 courriels (figure~\ref{fig:atraiter}), le détail d'une réunion avec les réponses et l'historique des décisions de l'assistant (figure~\ref{fig:detail}), une réunion replanifiée deux fois en évitant le mercredi où Sarah est absente (figure~\ref{fig:eviter}), le mode boîte réelle, où la réponse d'un participant arrivée par courriel attend la décision de l'utilisateur (figure~\ref{fig:reel}), et l'accord demandé avant chaque envoi (figure~\ref{fig:accord}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{02-a-traiter.png}
+  \caption{Écran « À traiter » après la lecture des 30 courriels par Gemini}
+  \label{fig:atraiter}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{08-detail-reunion.png}
+  \caption{Détail d'une réunion : réponses des participants et historique}
+  \label{fig:detail}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{17-moments-a-eviter.png}
+  \caption{Réunion replanifiée deux fois en suivi automatique : le mercredi, où Sarah est en formation, est exclu (capture prise avec l'IA simulée)}
+  \label{fig:eviter}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{18-boite-reelle.png}
+  \caption{Boîte réelle (compte de test, Gemini) : réponse d'un participant reçue par courriel, avec le moment proposé et le moment à éviter extraits}
+  \label{fig:reel}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{25-accord-envoi.png}
+  \caption{Boîte réelle : accord demandé avant l'envoi d'une invitation, avec les destinataires}
+  \label{fig:accord}
+\end{figure}
+
+% =====================================================================
+\section{Efficacité en entreprise}
+
+\subsection*{Réponse à la problématique}
+
+L'assistant prend en charge tout le travail répétitif décrit au départ : il repère les demandes parmi les autres courriels, comprend qui inviter, pour combien de temps et quand, compare les agendas, évite les conflits entre réunions et suit les réponses. Les erreurs typiques du travail manuel sont traitées directement : aucune demande n'est oubliée (chacune apparaît dans « À traiter »), aucun conflit d'horaire n'est créé, et un refus mène à une replanification ou à une décision explicite. L'utilisateur garde le contrôle : il confirme chaque invitation et choisit, réunion par réunion, si l'assistant gère seul les réponses.
+
+\subsection*{Impact mesurable}
+
+\afaire{résultats de la mesure du gain de temps (Documentations/mesure-gain-de-temps.md) : temps manuel et temps avec l'assistant pour les 5 courriels, gain moyen par réunion}
+
+Pour une PME, ce gain se cumule sur toutes les réunions planifiées chaque semaine; il s'ajoute à un gain qualitatif plus difficile à chiffrer : moins de demandes oubliées et aucun conflit d'horaire.
+
+\subsection*{Adoption potentielle}
+
+\begin{itemize}
+  \item \textbf{Installation :} un script de démarrage (\texttt{startup.cmd}) installe les dépendances et ouvre l'application; le tableau de bord est installable sur le poste comme une application.
+  \item \textbf{Intégration :} le compte se configure depuis l'écran d'accueil (Gmail, Outlook.com, Microsoft 365 ou autre) et la connexion est testée sans rien envoyer; les invitations s'ajoutent au calendrier des participants. Lire aussi les vrais calendriers de l'équipe demanderait un connecteur Google ou Microsoft supplémentaire, sans modifier l'assistant.
+  \item \textbf{Confiance :} aucune invitation ne part sans l'accord de l'utilisateur (destinataires affichés), et l'entreprise choisit elle-même les opérations à automatiser, une à une, à mesure que la confiance s'installe.
+  \item \textbf{Formation :} l'utilisateur ne fait que confirmer ou corriger des propositions; chaque décision de l'assistant est expliquée dans l'historique de la réunion.
+  \item \textbf{Conditions :} un déploiement réel exigerait un niveau payant de Gemini avec des engagements de confidentialité (le niveau gratuit peut servir à améliorer les modèles de Google), le consentement du propriétaire de la boîte et l'information des participants, et une base de données pour plusieurs utilisateurs (la boîte réelle garde son état dans un fichier local). En mode boîte réelle, le texte des vrais courriels est envoyé à Gemini : avec le niveau gratuit, il faut s'en tenir à un compte et à des messages de test.
+\end{itemize}
+
+% =====================================================================
+\section{Difficultés et solutions}
+
+Les principaux obstacles sont venus du service externe (modèle retiré, quotas, surcharge) et de cas de planification que le plan n'avait pas prévus. Toutes les difficultés et leur état sont consignés dans le journal de bord.
+
+\begin{table}[H]
+\centering
+\caption{Principales difficultés et solutions}
+\label{tab:difficultes}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.1cm}XX@{}}
+\toprule
+\textbf{Obstacle} & \textbf{Description} & \textbf{Solution appliquée} \\
+\midrule
+Portée trop large & « Assistant de planification » couvrait trop de fonctionnalités pour le temps disponible & Portée réduite à des fonctionnalités précises; suivi automatique borné (2 replanifications) et développé en dernier \\
+Créneaux en double & Plusieurs demandes reçoivent le même créneau; les recalculer à chaque confirmation créait sans cesse de nouveaux conflits & Groupes de conflits avec choix de la réunion prioritaire; créneaux proposés réservés jusqu'à la confirmation \\
+Demande sans place & Aucun créneau libre dans les dates demandées & L'assistant suggère une date dans la plage de l'utilisateur, qui la vérifie et la confirme \\
+Pas de clé d'API au départ & Impossible d'appeler Gemini pendant le développement & IA simulée pour tout tester; client Gemini vérifié contre un faux serveur \\
+Modèle retiré & Le modèle prévu n'est plus offert aux nouveaux utilisateurs (erreur 404) & Outil de diagnostic de la clé et du modèle; passage à un modèle offert \\
+Quota gratuit & 20 requêtes par jour pour le modèle Flash complet, alors qu'une démo en demande 30 & Cache des réponses, arrêt immédiat au quota épuisé, modèle « lite » au quota plus élevé \\
+Service surchargé & \texttt{gemini-3.1-flash-lite} répond « surcharge » (erreur 503) pendant des heures, le 25 novembre & Reprises automatiques, puis modèle de secours avec la même clé; évaluation refaite le 28 novembre \\
+Appels lents & 2 appels sur 40 au-dessus de 30 s à la mi-parcours & Attente due aux limites mesurée à part : hypothèse contredite, la lenteur vient de Gemini; délai de 90 s et secours \\
+Tester avec un vrai compte & Gmail et Outlook demandent une inscription OAuth pour leurs API; Microsoft refuse les mots de passe pour IMAP et SMTP & IMAP et SMTP avec un mot de passe d'application (Gmail, autres); OAuth par code d'appareil (Outlook.com, Microsoft 365); testée de bout en bout sur un compte de test \\
+Envois par erreur & Le compte qui servira aux tests est inconnu : une invitation ne doit jamais partir ni s'ajouter à un agenda sans accord & Accord obligatoire contrôlé par le serveur, destinataires affichés; automatisations désactivées par défaut \\
+Mesure trop stricte & Comparer les dates au caractère près comptait des différences sans effet & Dates jugées selon le créneau qu'elles produisent \\
+Biais d'évaluation & Des exemples du prompt identiques aux tests auraient gonflé les résultats & Exemples du prompt différents des données de test; moments à éviter comptés à part (trouvés, inventés) \\
+Refus d'une journée & Un refus n'excluait que le créneau refusé & Moments à éviter extraits par Gemini (prompts v2) et exclus des replanifications \\
+Replanification trop tôt & Une réunion demandée pour mardi ou mercredi pouvait être replacée lundi & La recherche ne remonte jamais avant le début des dates demandées \\
+Sortie illisible de l'IA & Une période mal formée était ignorée sans trace & Validation de chaque sortie; avertissement noté dans l'historique \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Réflexion sur les apprentissages}
+
+\afaire{relire et personnaliser cette section : elle doit refléter ton expérience}
+
+\subsection*{Compétences acquises}
+
+\begin{itemize}
+  \item Obtenir des sorties structurées fiables d'un modèle de langage : schéma JSON imposé, température 0, puis validation de chaque champ avant usage.
+  \item Évaluer objectivement une fonctionnalité d'IA générative : jeu de données avec résultats attendus, scripts de mesure reproductibles, métriques qui ne se laissent pas gonfler (cas positifs et faux positifs séparés).
+  \item Rédiger et versionner des prompts, en mesurant l'effet de chaque version.
+  \item Intégrer un service d'IA externe de façon robuste : quotas, reprises, délais, cache, modèles retirés.
+  \item Concevoir une application complète autour du modèle : serveur TypeScript, tableau de bord React installable, interface de connecteurs.
+\end{itemize}
+
+\subsection*{Valeur professionnelle}
+
+Comme développeur, je peux maintenant proposer à une entreprise une intégration de l'IA générative qui va au-delà de la production de texte : une IA qui accomplit une tâche concrète, dont la qualité est mesurée et dont les erreurs sont contenues par la conception. C'est la compétence que je visais dans mon plan de projet.
+
+\subsection*{Leçons tirées}
+
+\begin{itemize}
+  \item Intégrer un modèle de langage de façon fiable est d'abord un travail de conception autour du modèle : limiter son rôle, imposer un format de sortie, valider, et garder les décisions dans du code testable.
+  \item Une mesure doit être préparée avant le développement, et elle peut mentir : un score de 9/11 peut être obtenu par un modèle qui ne fait rien.
+  \item Un service externe change et tombe en panne (modèle retiré, quotas, surcharge) : il faut le prévoir dès la conception, avec un mode simulé pour continuer à travailler.
+  \item Tester l'interface comme un utilisateur révèle des défauts que les scripts ne voient pas (la réunion replacée le lundi).
+  \item Une explication plausible n'est pas une explication vérifiée : mesurer séparément le temps d'attente a contredit mon hypothèse sur les appels lents.
+\end{itemize}
+
+% =====================================================================
+\section{Présentation vidéo}
+
+\afaire{si une vidéo est réalisée : durée, contenu et lien. Sinon : « Aucune présentation vidéo n'a été réalisée, le rapport écrit couvrant tous les aspects du projet. »}
+
+% =====================================================================
+\section{Conclusion}
+
+L'assistant livré fait ce que le plan promettait : il lit une boîte de réception, détecte les demandes de réunion, propose des créneaux sans conflit en respectant les préférences de chacun, envoie les invitations après confirmation et suit les réponses, en mode automatique ou manuel. Le partage des rôles entre le modèle de langage, la validation et le code déterministe s'est montré solide : le modèle atteint les cibles de qualité, la cible de temps est respectée en moyenne (5,0 s, mais 2 appels sur 39 au-dessus de 30 s), et les erreurs qu'il pourrait faire sont arrêtées par la validation ou par la confirmation de l'utilisateur avant d'avoir un effet.
+
+\subsection*{Impact global}
+
+Pour une PME sans adjoint administratif, l'assistant retire un travail répétitif et sujet aux erreurs, sans enlever le contrôle à l'utilisateur. \afaire{reprendre ici le gain de temps mesuré}
+
+\subsection*{Perspectives}
+
+\begin{itemize}
+  \item Lire aussi les vrais calendriers de l'équipe (Google Agenda, calendrier Microsoft); la boîte réelle lit et envoie déjà de vrais courriels.
+  \item Base de données et prise en charge de plusieurs utilisateurs et de plusieurs boîtes.
+  \item Plusieurs périodes à éviter par réponse, et vérification des moments à éviter quand l'utilisateur choisit lui-même un créneau.
+  \item Jeu de données plus grand et plus varié, rédigé par d'autres personnes, pour confirmer la généralisation des résultats.
+\end{itemize}
+
+% =====================================================================
+\appendix
+\section{Guide d'utilisation}
+
+Le guide complet, avec les captures de chaque écran, est le fichier \texttt{README.md} à la racine du dépôt. Résumé :
+
+\subsection*{Installation (Windows)}
+\begin{enumerate}
+  \item Télécharger le dépôt et le décompresser.
+  \item Déposer le fichier \texttt{.env} fourni à côté de \texttt{startup.cmd} (sans lui, l'application fonctionne avec une IA simulée), et le dossier \texttt{cache-ia} fourni dans \texttt{Projet}.
+  \item Double-cliquer sur \texttt{startup.cmd} : le script vérifie et installe Node.js et les dépendances, construit l'interface, démarre le serveur et ouvre le navigateur à l'adresse \url{http://localhost:3100}.
+  \item Choisir « Essayer la démo, sans compte ».
+\end{enumerate}
+Sur macOS ou Linux : \texttt{cd Projet}, \texttt{npm install}, \texttt{cp .env.example .env}, \texttt{npm run demarrer}.
+
+\subsection*{Scénario de démonstration (10 minutes)}
+\begin{enumerate}
+  \item \textbf{À traiter :} régler un groupe de créneaux en double avec « Rendre prioritaire ».
+  \item Confirmer « Point budget T4 » en suivi automatique et « Bogue de facturation » en suivi manuel.
+  \item \textbf{Démo : réponses :} envoyer le refus de Mathieu à « Point budget T4 » (replanification automatique), sa demande de déplacement à « Bogue de facturation » (décision dans « À traiter »), puis la réponse de Sarah à « Point budget T4 » (absente mercredi : la réunion est replacée hors du mercredi).
+  \item Vérifier le \textbf{Calendrier}, la \textbf{Boîte de réception} et l'historique de chaque réunion; modifier une préférence dans \textbf{Paramètres}.
+\end{enumerate}
+
+\subsection*{Commandes utiles (dans le dossier \texttt{Projet})}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\texttt{npm run demarrer} & Construire l'interface et démarrer le serveur \\
+\texttt{npm run simuler} & Scénario complet avec l'IA simulée, avec vérifications \\
+\texttt{npm run evaluer-ia} & Évaluer Gemini sur les 30 courriels et les 11 réponses \\
+\texttt{npm run tester-creneaux} & Recherche de créneaux sur les 20 demandes \\
+\texttt{npm run verifier-donnees} & Valider les données fictives \\
+\texttt{npm run tester-gemini} & Vérifier la clé et le modèle Gemini (1 requête) \\
+\texttt{npm run tester-courriel} & Vérifier la boîte réelle (IMAP, SMTP, équipe), sans rien envoyer \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}

@@ -12,7 +12,10 @@ Projet/public/
 Projet/cache-ia/
 
 # Évaluations faites avec l'IA simulée (sans intérêt pour le rapport)
-resultats/evaluation-simulee-*.json
+Projet/resultats/evaluation-simulee-*.json
+
+# Mode boîte réelle : équipe, calendriers et état locaux (données personnelles)
+Projet/donnees-locales/
 
 # Fichiers de compilation LaTeX
 *.aux
@@ -21,3 +24,6 @@ resultats/evaluation-simulee-*.json
 *.synctex.gz
 *.fls
 *.fdb_latexmk
+
+# Captures et journaux du navigateur automatisé (tests)
+.playwright-mcp/

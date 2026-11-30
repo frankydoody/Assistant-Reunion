@@ -1,19 +1,61 @@
 {
-  "date": "2026-10-16T21:51:25.239Z",
-  "ia": "simulée (résultats attendus des données fictives)",
-  "prompts": "v1",
+  "date": "2026-11-28T16:48:18.921Z",
+  "ia": "gemini (gemini-3.1-flash-lite)",
+  "prompts": "v2",
   "resume": {
-    "detection": "100.0 %",
-    "champs": "100.0 %",
+    "detection": "93.3 %",
+    "champs": "88.8 %",
     "champsDetail": {
-      "sujet": "100.0 %",
-      "participants": "100.0 %",
-      "duree": "100.0 %",
-      "dates": "100.0 %"
+      "sujet": "85.0 %",
+      "participants": "90.0 %",
+      "duree": "90.0 %",
+      "dates": "90.0 %"
     },
     "reponses": "100.0 %",
-    "tempsMoyenMs": 0,
-    "tempsMaxMs": 1
+    "indisponibles": "100.0 %",
+    "indisponiblesTrouves": "2/2",
+    "indisponiblesInventes": "0/9",
+    "tempsMoyenMs": 4959,
+    "tempsMaxMs": 60182,
+    "tempsReponseMoyenMs": 4703,
+    "tempsReponseMaxMs": 60182,
+    "appelsMesures": 39,
+    "appelsAvecAttente": [
+      {
+        "id": "N02",
+        "totalMs": 3505,
+        "attenteMs": 2000,
+        "essais": 2
+      },
+      {
+        "id": "N07",
+        "totalMs": 5577,
+        "attenteMs": 2000,
+        "essais": 2
+      },
+      {
+        "id": "M12",
+        "totalMs": 4319,
+        "attenteMs": 2000,
+        "essais": 2
+      },
+      {
+        "id": "R04",
+        "totalMs": 5465,
+        "attenteMs": 2000,
+        "essais": 2
+      },
+      {
+        "id": "R09",
+        "totalMs": 47640,
+        "attenteMs": 2000,
+        "essais": 2
+      }
+    ],
+    "appelsAuDessusDe30s": 2,
+    "appelsAuDessusDe30sSansAttente": 2,
+    "appelsDepuisCache": 0,
+    "complete": true
   },
   "courriels": [
     {
@@ -36,8 +78,8 @@
         "estReunion": true,
         "sujet": "Révision de la soumission Dubois",
         "participants": [
-          "camille.tremblay@atelierboreal.example",
           "olivier.gagnon@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example",
           "sarah.bouchard@atelierboreal.example"
         ],
         "dureeMinutes": 30,
@@ -48,7 +90,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 1,
+      "ms": 1047,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": true,
@@ -77,8 +122,8 @@
         "estReunion": true,
         "sujet": "Point budget T4",
         "participants": [
-          "camille.tremblay@atelierboreal.example",
           "sarah.bouchard@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example",
           "mathieu.lavoie@atelierboreal.example"
         ],
         "dureeMinutes": 60,
@@ -89,7 +134,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 740,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": true,
@@ -112,7 +160,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 802,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": false,
@@ -143,21 +194,24 @@
         "estReunion": true,
         "sujet": "Accueil du nouveau stagiaire",
         "participants": [
+          "lea.fortin@atelierboreal.example",
           "camille.tremblay@atelierboreal.example",
           "olivier.gagnon@atelierboreal.example",
           "sarah.bouchard@atelierboreal.example",
-          "mathieu.lavoie@atelierboreal.example",
-          "lea.fortin@atelierboreal.example"
+          "mathieu.lavoie@atelierboreal.example"
         ],
         "dureeMinutes": 45,
         "fenetre": {
-          "debut": "2026-10-19T09:00",
+          "debut": "2026-10-19T09:30",
           "fin": "2026-10-23T17:00"
         }
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 727,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": true,
@@ -181,28 +235,19 @@
           "fin": "2026-10-20T17:00"
         }
       },
-      "obtenu": {
-        "estReunion": true,
-        "sujet": "Bogue de facturation",
-        "participants": [
-          "camille.tremblay@atelierboreal.example",
-          "mathieu.lavoie@atelierboreal.example"
-        ],
-        "dureeMinutes": 15,
-        "fenetre": {
-          "debut": "2026-10-20T09:00",
-          "fin": "2026-10-20T17:00"
-        }
-      },
+      "obtenu": null,
       "avertissements": [],
-      "erreur": null,
-      "ms": 0,
-      "detection": true,
+      "erreur": "Gemini n'a pas répondu en 90 secondes.",
+      "ms": 90015,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
+      "detection": false,
       "champs": {
-        "sujet": true,
-        "participants": true,
-        "duree": true,
-        "dates": true
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
       }
     },
     {
@@ -219,7 +264,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 3505,
+      "attenteMs": 2000,
+      "essais": 2,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": false,
@@ -249,8 +297,8 @@
         "estReunion": true,
         "sujet": "Planification du déménagement des serveurs",
         "participants": [
-          "camille.tremblay@atelierboreal.example",
           "olivier.gagnon@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example",
           "mathieu.lavoie@atelierboreal.example",
           "lea.fortin@atelierboreal.example"
         ],
@@ -262,7 +310,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 936,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": true,
@@ -285,7 +336,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 719,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": false,
@@ -314,8 +368,8 @@
         "estReunion": true,
         "sujet": "Rétroaction du client Lemay",
         "participants": [
-          "camille.tremblay@atelierboreal.example",
           "sarah.bouchard@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example",
           "olivier.gagnon@atelierboreal.example"
         ],
         "dureeMinutes": null,
@@ -326,7 +380,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 895,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": true,
@@ -349,7 +406,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 4155,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": false,
@@ -376,31 +436,19 @@
           "fin": "2026-10-27T17:00"
         }
       },
-      "obtenu": {
-        "estReunion": true,
-        "sujet": "Formation sur l'outil de suivi",
-        "participants": [
-          "camille.tremblay@atelierboreal.example",
-          "olivier.gagnon@atelierboreal.example",
-          "sarah.bouchard@atelierboreal.example",
-          "mathieu.lavoie@atelierboreal.example",
-          "lea.fortin@atelierboreal.example"
-        ],
-        "dureeMinutes": 90,
-        "fenetre": {
-          "debut": "2026-10-26T09:00",
-          "fin": "2026-10-27T17:00"
-        }
-      },
+      "obtenu": null,
       "avertissements": [],
-      "erreur": null,
-      "ms": 0,
-      "detection": true,
+      "erreur": "Gemini n'a pas répondu en 90 secondes.",
+      "ms": 115837,
+      "attenteMs": 2000,
+      "essais": 2,
+      "cache": false,
+      "detection": false,
       "champs": {
-        "sujet": true,
-        "participants": true,
-        "duree": true,
-        "dates": true
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
       }
     },
     {
@@ -423,8 +471,8 @@
         "estReunion": true,
         "sujet": "Revue de code du module de rapports",
         "participants": [
-          "camille.tremblay@atelierboreal.example",
           "mathieu.lavoie@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example",
           "lea.fortin@atelierboreal.example"
         ],
         "dureeMinutes": 30,
@@ -435,7 +483,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 10174,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": true,
@@ -464,19 +515,22 @@
         "estReunion": true,
         "sujet": "Dossier Paquette",
         "participants": [
-          "camille.tremblay@atelierboreal.example",
           "olivier.gagnon@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example",
           "sarah.bouchard@atelierboreal.example"
         ],
         "dureeMinutes": 30,
         "fenetre": {
-          "debut": "2026-10-20T09:00",
-          "fin": "2026-10-22T17:00"
+          "debut": "2026-10-19T16:55",
+          "fin": "2026-10-23T17:00"
         }
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 60182,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": true,
@@ -499,7 +553,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 701,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": false,
@@ -528,8 +585,8 @@
         "estReunion": true,
         "sujet": "Préparation du salon des PME",
         "participants": [
-          "camille.tremblay@atelierboreal.example",
           "sarah.bouchard@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example",
           "lea.fortin@atelierboreal.example"
         ],
         "dureeMinutes": 60,
@@ -540,7 +597,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 3220,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": true,
@@ -563,7 +623,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 2154,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": false,
@@ -590,10 +653,10 @@
       },
       "obtenu": {
         "estReunion": true,
-        "sujet": "Préparation de l'entrevue avec une candidate",
+        "sujet": "Préparation entrevue technicien",
         "participants": [
-          "camille.tremblay@atelierboreal.example",
           "lea.fortin@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example",
           "olivier.gagnon@atelierboreal.example"
         ],
         "dureeMinutes": 45,
@@ -604,7 +667,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 4782,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": true,
@@ -627,7 +693,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 5577,
+      "attenteMs": 2000,
+      "essais": 2,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": false,
@@ -658,10 +727,10 @@
         "estReunion": true,
         "sujet": "Migration des courriels",
         "participants": [
+          "mathieu.lavoie@atelierboreal.example",
           "camille.tremblay@atelierboreal.example",
           "olivier.gagnon@atelierboreal.example",
           "sarah.bouchard@atelierboreal.example",
-          "mathieu.lavoie@atelierboreal.example",
           "lea.fortin@atelierboreal.example"
         ],
         "dureeMinutes": 60,
@@ -672,7 +741,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 4319,
+      "attenteMs": 2000,
+      "essais": 2,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": true,
@@ -697,15 +769,18 @@
         "estReunion": true,
         "sujet": "Suivi du projet Gagné",
         "participants": [
-          "camille.tremblay@atelierboreal.example",
-          "olivier.gagnon@atelierboreal.example"
+          "olivier.gagnon@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example"
         ],
         "dureeMinutes": null,
         "fenetre": null
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 643,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": true,
@@ -728,7 +803,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 648,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": false,
@@ -757,19 +835,22 @@
         "estReunion": true,
         "sujet": "Soumission Tremblay inc.",
         "participants": [
-          "camille.tremblay@atelierboreal.example",
           "sarah.bouchard@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example",
           "mathieu.lavoie@atelierboreal.example"
         ],
         "dureeMinutes": 30,
         "fenetre": {
-          "debut": "2026-10-20T09:00",
+          "debut": "2026-10-20T16:10",
           "fin": "2026-10-22T17:00"
         }
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 1008,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": true,
@@ -792,7 +873,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 636,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": false,
@@ -818,10 +902,10 @@
       },
       "obtenu": {
         "estReunion": true,
-        "sujet": "Bilan mensuel",
+        "sujet": "Bilan mensuel d'octobre",
         "participants": [
-          "camille.tremblay@atelierboreal.example",
-          "lea.fortin@atelierboreal.example"
+          "lea.fortin@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example"
         ],
         "dureeMinutes": 60,
         "fenetre": {
@@ -831,7 +915,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 3219,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": true,
@@ -860,12 +947,12 @@
       },
       "obtenu": {
         "estReunion": true,
-        "sujet": "Démo du prototype",
+        "sujet": "Présentation du prototype",
         "participants": [
+          "mathieu.lavoie@atelierboreal.example",
           "camille.tremblay@atelierboreal.example",
           "olivier.gagnon@atelierboreal.example",
           "sarah.bouchard@atelierboreal.example",
-          "mathieu.lavoie@atelierboreal.example",
           "lea.fortin@atelierboreal.example"
         ],
         "dureeMinutes": 20,
@@ -876,7 +963,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 815,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": true,
@@ -903,21 +993,24 @@
       },
       "obtenu": {
         "estReunion": true,
-        "sujet": "Panne chez le client Roy",
+        "sujet": "Panne système client Roy",
         "participants": [
-          "camille.tremblay@atelierboreal.example",
           "olivier.gagnon@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example",
           "mathieu.lavoie@atelierboreal.example"
         ],
         "dureeMinutes": 30,
         "fenetre": {
-          "debut": "2026-10-21T09:00",
+          "debut": "2026-10-21T10:05",
           "fin": "2026-10-21T17:00"
         }
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 3562,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": true,
@@ -940,7 +1033,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 791,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": false,
@@ -971,9 +1067,9 @@
         "estReunion": true,
         "sujet": "Planification des vacances des Fêtes",
         "participants": [
+          "sarah.bouchard@atelierboreal.example",
           "camille.tremblay@atelierboreal.example",
           "olivier.gagnon@atelierboreal.example",
-          "sarah.bouchard@atelierboreal.example",
           "mathieu.lavoie@atelierboreal.example",
           "lea.fortin@atelierboreal.example"
         ],
@@ -985,7 +1081,10 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 847,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": true,
@@ -1013,18 +1112,21 @@
         "estReunion": true,
         "sujet": "Nouveau processus d'embauche",
         "participants": [
+          "lea.fortin@atelierboreal.example",
           "camille.tremblay@atelierboreal.example",
           "olivier.gagnon@atelierboreal.example",
           "sarah.bouchard@atelierboreal.example",
-          "mathieu.lavoie@atelierboreal.example",
-          "lea.fortin@atelierboreal.example"
+          "mathieu.lavoie@atelierboreal.example"
         ],
         "dureeMinutes": null,
         "fenetre": null
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 2202,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
         "sujet": true,
@@ -1050,10 +1152,10 @@
       },
       "obtenu": {
         "estReunion": true,
-        "sujet": "Mentorat",
+        "sujet": "Plan de développement professionnel",
         "participants": [
-          "camille.tremblay@atelierboreal.example",
-          "mathieu.lavoie@atelierboreal.example"
+          "mathieu.lavoie@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example"
         ],
         "dureeMinutes": 45,
         "fenetre": {
@@ -1063,10 +1165,13 @@
       },
       "avertissements": [],
       "erreur": null,
-      "ms": 0,
+      "ms": 705,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
       "detection": true,
       "champs": {
-        "sujet": true,
+        "sujet": false,
         "participants": true,
         "duree": true,
         "dates": true
@@ -1082,11 +1187,16 @@
       },
       "obtenu": {
         "type": "acceptation",
-        "fenetre": null
+        "fenetre": null,
+        "indisponible": null
       },
       "erreur": null,
-      "ms": 0,
-      "correct": true
+      "ms": 703,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
+      "correct": true,
+      "indisponibleCorrect": true
     },
     {
       "id": "R02",
@@ -1096,11 +1206,16 @@
       },
       "obtenu": {
         "type": "acceptation",
-        "fenetre": null
+        "fenetre": null,
+        "indisponible": null
       },
       "erreur": null,
-      "ms": 0,
-      "correct": true
+      "ms": 1469,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
+      "correct": true,
+      "indisponibleCorrect": true
     },
     {
       "id": "R03",
@@ -1110,11 +1225,16 @@
       },
       "obtenu": {
         "type": "refus",
-        "fenetre": null
+        "fenetre": null,
+        "indisponible": null
       },
       "erreur": null,
-      "ms": 0,
-      "correct": true
+      "ms": 1332,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
+      "correct": true,
+      "indisponibleCorrect": true
     },
     {
       "id": "R04",
@@ -1130,11 +1250,16 @@
         "fenetre": {
           "debut": "2026-10-21T09:00",
           "fin": "2026-10-21T12:00"
-        }
+        },
+        "indisponible": null
       },
       "erreur": null,
-      "ms": 0,
-      "correct": true
+      "ms": 5465,
+      "attenteMs": 2000,
+      "essais": 2,
+      "cache": false,
+      "correct": true,
+      "indisponibleCorrect": true
     },
     {
       "id": "R05",
@@ -1144,11 +1269,16 @@
       },
       "obtenu": {
         "type": "acceptation",
-        "fenetre": null
+        "fenetre": null,
+        "indisponible": null
       },
       "erreur": null,
-      "ms": 0,
-      "correct": true
+      "ms": 2804,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
+      "correct": true,
+      "indisponibleCorrect": true
     },
     {
       "id": "R06",
@@ -1157,6 +1287,10 @@
         "fenetre": {
           "debut": "2026-10-22T12:00",
           "fin": "2026-10-22T17:00"
+        },
+        "indisponible": {
+          "debut": "2026-10-21T09:00",
+          "fin": "2026-10-21T17:00"
         }
       },
       "obtenu": {
@@ -1164,11 +1298,19 @@
         "fenetre": {
           "debut": "2026-10-22T12:00",
           "fin": "2026-10-22T17:00"
+        },
+        "indisponible": {
+          "debut": "2026-10-21T09:00",
+          "fin": "2026-10-21T17:00"
         }
       },
       "erreur": null,
-      "ms": 0,
-      "correct": true
+      "ms": 4775,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
+      "correct": true,
+      "indisponibleCorrect": true
     },
     {
       "id": "R07",
@@ -1178,11 +1320,16 @@
       },
       "obtenu": {
         "type": "acceptation",
-        "fenetre": null
+        "fenetre": null,
+        "indisponible": null
       },
       "erreur": null,
-      "ms": 0,
-      "correct": true
+      "ms": 2265,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
+      "correct": true,
+      "indisponibleCorrect": true
     },
     {
       "id": "R08",
@@ -1192,11 +1339,16 @@
       },
       "obtenu": {
         "type": "refus",
-        "fenetre": null
+        "fenetre": null,
+        "indisponible": null
       },
       "erreur": null,
-      "ms": 0,
-      "correct": true
+      "ms": 5743,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
+      "correct": true,
+      "indisponibleCorrect": true
     },
     {
       "id": "R09",
@@ -1206,11 +1358,16 @@
       },
       "obtenu": {
         "type": "acceptation",
-        "fenetre": null
+        "fenetre": null,
+        "indisponible": null
       },
       "erreur": null,
-      "ms": 0,
-      "correct": true
+      "ms": 47640,
+      "attenteMs": 2000,
+      "essais": 2,
+      "cache": false,
+      "correct": true,
+      "indisponibleCorrect": true
     },
     {
       "id": "R10",
@@ -1226,11 +1383,42 @@
         "fenetre": {
           "debut": "2026-10-22T15:00",
           "fin": "2026-10-22T17:00"
+        },
+        "indisponible": null
+      },
+      "erreur": null,
+      "ms": 706,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
+      "correct": true,
+      "indisponibleCorrect": true
+    },
+    {
+      "id": "R11",
+      "attendu": {
+        "type": "refus",
+        "fenetre": null,
+        "indisponible": {
+          "debut": "2026-10-21T09:00",
+          "fin": "2026-10-21T17:00"
+        }
+      },
+      "obtenu": {
+        "type": "refus",
+        "fenetre": null,
+        "indisponible": {
+          "debut": "2026-10-21T09:00",
+          "fin": "2026-10-21T17:00"
         }
       },
       "erreur": null,
-      "ms": 0,
-      "correct": true
+      "ms": 807,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
+      "correct": true,
+      "indisponibleCorrect": true
     }
   ]
 }

@@ -106,9 +106,21 @@ function BoutonEcarter({ r }: { r: Reunion }) {
   );
 }
 
+// Boîte réelle : rappel, sous les boutons, qu'un envoi réel demandera l'accord.
+function RappelEnvoi({ r }: { r: Reunion }) {
+  const { session, etat } = useApp();
+  if (session.mode !== "courriel") return null;
+  const n = r.participants.filter((p) => p !== etat?.proprietaire).length;
+  return (
+    <p className="aide">
+      Boîte réelle : confirmer enverra un vrai courriel à {n} personne(s). Votre accord sera demandé, avec la liste des destinataires.
+    </p>
+  );
+}
+
 export function ActionsConfirmer({ r }: { r: Reunion }) {
-  const { agir, occupe } = useApp();
-  const [mode, setMode] = useState<ModeSuivi>("manuel");
+  const { agir, occupe, etat } = useApp();
+  const [mode, setMode] = useState<ModeSuivi>(etat?.options.suiviParDefaut ?? "manuel");
   const [autre, setAutre] = useState(false);
   const occupeIci = occupe === r.id;
   const confirmer = (debut?: string) =>
@@ -130,13 +142,14 @@ export function ActionsConfirmer({ r }: { r: Reunion }) {
           <BoutonEcarter r={r} />
         </div>
       )}
+      <RappelEnvoi r={r} />
     </>
   );
 }
 
 export function ActionsDateAConfirmer({ r }: { r: Reunion }) {
-  const { agir, occupe } = useApp();
-  const [mode, setMode] = useState<ModeSuivi>("manuel");
+  const { agir, occupe, etat } = useApp();
+  const [mode, setMode] = useState<ModeSuivi>(etat?.options.suiviParDefaut ?? "manuel");
   return (
     <>
       <p className="aide">
@@ -154,6 +167,7 @@ export function ActionsDateAConfirmer({ r }: { r: Reunion }) {
         />
         <BoutonEcarter r={r} />
       </div>
+      <RappelEnvoi r={r} />
     </>
   );
 }

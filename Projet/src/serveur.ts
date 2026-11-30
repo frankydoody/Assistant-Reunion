@@ -6,44 +6,96 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { Assistant } from "./assistant";
-import { config, RACINE_PROJET } from "./config";
+import {
+  annulerConnexionMicrosoft,
+  clientIdMicrosoftParDefaut,
+  compteDepuisFormulaire,
+  demarrerConnexionMicrosoft,
+  enregistrerCompte,
+  etatConnexionMicrosoft,
+  lireCompte,
+  resumeCompte,
+  supprimerCompte,
+} from "./compte";
+import { config, DOSSIER_LOCAL, RACINE_PROJET } from "./config";
+import type { Connecteur } from "./connecteur";
+import { ConnecteurCourriel } from "./connecteur-courriel";
 import { ConnecteurFictif } from "./connecteur-fictif";
 import { chargerBoiteReception, chargerCalendriers, chargerReponses } from "./donnees";
 import { ErreurMetier } from "./erreurs";
 import { creerAnalyseur } from "./ia";
+import { enregistrerOptions, lireOptions, modifierOptions, OPTIONS_PAR_DEFAUT, type OptionsAutomatisation } from "./options";
 import { courrielDeReponse } from "./simulation";
 
 // --- Session -------------------------------------------------------------
 // Une seule session à la fois (application locale, un utilisateur). Le mode
-// démo travaille sur l'entreprise fictive; les connecteurs Google et
-// Microsoft sont prévus mais pas encore réalisés.
+// démo travaille sur l'entreprise fictive; le mode « boîte réelle » sur un vrai
+// compte courriel (Gmail, Outlook, Microsoft 365 ou autre), configuré depuis
+// l'écran d'accueil.
 
-const FOURNISSEURS = [
-  {
-    id: "google",
-    nom: "Google",
-    description: "Gmail et Google Agenda",
-    disponible: false,
-    raison: "Connecteur prévu, pas encore réalisé : il demande un identifiant OAuth créé dans Google Cloud.",
-  },
-  {
-    id: "microsoft",
-    nom: "Microsoft",
-    description: "Outlook et Calendrier Microsoft 365",
-    disponible: false,
-    raison: "Connecteur prévu, pas encore réalisé : il demande une application inscrite dans Microsoft Entra.",
-  },
-];
-
-let session: { mode: "demo" } | null = null;
-let connecteur: ConnecteurFictif;
+let session: { mode: "demo" | "courriel" } | null = null;
+let connecteur: Connecteur;
+let fictif: ConnecteurFictif | null = null; // mode démo
+let reel: ConnecteurCourriel | null = null; // mode boîte réelle
 let assistant: Assistant;
+let options: OptionsAutomatisation = { ...OPTIONS_PAR_DEFAUT };
+let verification: NodeJS.Timeout | null = null;
+let connexionEnCours = false;
+
+function iaReelle(): boolean {
+  return assistant.nomIA.startsWith("gemini");
+}
 
 function nouvelAssistant(): void {
-  connecteur = new ConnecteurFictif(chargerCalendriers(), chargerBoiteReception());
+  arreterVerification();
+  fictif = new ConnecteurFictif(chargerCalendriers(), chargerBoiteReception());
+  reel = null;
+  connecteur = fictif;
+  options = { ...OPTIONS_PAR_DEFAUT }; // la démo repart toujours des options par défaut
   assistant = new Assistant(connecteur, creerAnalyseur());
 }
 nouvelAssistant();
+
+function fermerBoiteReelle(): void {
+  if (session?.mode === "courriel") session = null;
+  arreterVerification();
+}
+
+// Mode boîte réelle : l'état (réunions, courriels lus, invitations) est gardé
+// sur le disque après chaque changement.
+function sauvegarder(): void {
+  if (!reel) return;
+  try {
+    reel.sauvegarderAssistant(assistant.exporterEtat());
+  } catch (e) {
+    console.error("Sauvegarde de l'état :", e);
+  }
+}
+
+// Mode boîte réelle : vérifie la boîte régulièrement (réponses des participants).
+function demarrerVerification(): void {
+  arreterVerification();
+  if (session?.mode !== "courriel" || !options.lectureAuto) return;
+  verification = setInterval(() => {
+    if (session?.mode === "courriel") lancerLecture();
+  }, options.intervalleS * 1000);
+  verification.unref();
+}
+function arreterVerification(): void {
+  if (verification) clearInterval(verification);
+  verification = null;
+}
+
+// Opérations automatisées choisies par l'utilisateur (Paramètres). Une erreur
+// n'empêche pas l'action ou la lecture qui les a déclenchées.
+async function automatiser(): Promise<void> {
+  if (!session) return; // après une déconnexion, plus rien n'est fait seul
+  try {
+    await assistant.appliquerAutomatisations(options);
+  } catch (e) {
+    console.error("Automatisations :", e);
+  }
+}
 
 // Lance la lecture de la boîte en arrière-plan; le tableau de bord suit la progression.
 function lancerLecture(): void {
@@ -55,13 +107,40 @@ function lancerLecture(): void {
         const n = r.erreurs.filter((e) => e.message === message).length;
         console.error(`Lecture de la boîte : ${n} courriel(s) en erreur. ${message}`);
       }
+      return assistant.executer(automatiser);
     })
-    .catch((e) => console.error("Lecture de la boîte :", e));
+    .catch((e) => console.error("Lecture de la boîte :", e))
+    .finally(sauvegarder);
 }
 
 // --- Application Express ---------------------------------------------------
 
 const app = express();
+// Application locale : seules les requêtes de cet ordinateur sont acceptées (en
+// mode boîte réelle, l'API donne accès à une vraie boîte), et une action ne peut
+// pas venir d'une page d'un autre site (protection contre la falsification de requêtes).
+const LOCALES = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
+function origineLocale(origine: string): boolean {
+  try {
+    return ["localhost", "127.0.0.1", "[::1]"].includes(new URL(origine).hostname);
+  } catch {
+    return false;
+  }
+}
+app.use((req, res, next) => {
+  // Host vérifié aussi : une page d'un autre site ne peut pas lire l'API en
+  // faisant pointer son propre nom de domaine vers cet ordinateur.
+  if (!LOCALES.has(req.socket.remoteAddress ?? "") || !origineLocale(`http://${req.headers.host ?? ""}`)) {
+    res.status(403).json({ erreur: "Accès réservé à cet ordinateur." });
+    return;
+  }
+  const origine = req.headers.origin;
+  if (req.method !== "GET" && origine && !origineLocale(origine)) {
+    res.status(403).json({ erreur: "Requête refusée : elle ne vient pas de l'application." });
+    return;
+  }
+  next();
+});
 app.use(express.json());
 app.use(express.static(join(RACINE_PROJET, "public")));
 
@@ -69,14 +148,49 @@ type Gestionnaire = (req: Request) => Promise<unknown>;
 const route = (gestionnaire: Gestionnaire) => (req: Request, res: Response, next: NextFunction) => {
   gestionnaire(req).then((donnees) => res.json(donnees)).catch(next);
 };
-// Action qui modifie l'état : exécutée une à la fois.
-const action = (gestionnaire: Gestionnaire) => route((req) => assistant.executer(() => gestionnaire(req)));
+// Action qui modifie l'état : exécutée une à la fois, suivie des opérations
+// automatisées, puis de la sauvegarde (boîte réelle).
+const action = (gestionnaire: Gestionnaire) =>
+  route((req) =>
+    assistant.executer(async () => {
+      try {
+        const resultat = await gestionnaire(req);
+        await automatiser();
+        return resultat;
+      } finally {
+        sauvegarder();
+      }
+    }),
+  );
 
 function exigerSession(): void {
   if (!session) throw new ErreurMetier("Aucun service connecté.", 401);
 }
 function exigerDemo(): void {
   if (session?.mode !== "demo") throw new ErreurMetier("Action offerte seulement en mode démo.", 403);
+}
+function exigerBoiteReelle(): ConnecteurCourriel {
+  if (session?.mode !== "courriel" || !reel) throw new ErreurMetier("Action offerte seulement avec une boîte réelle.", 403);
+  return reel;
+}
+
+// Boîte réelle : une action qui envoie un vrai courriel exige l'accord explicite
+// de l'utilisateur (accordEnvoi). Sans lui, la réponse indique les destinataires
+// et l'interface demande la confirmation.
+// L'accord porte sur cette réunion, à cette version, pour ces destinataires :
+// si elle change entre la question et la réponse, l'accord est redemandé.
+async function exigerAccordEnvoi(req: Request, reunionId: string, suiviAutomatique: boolean): Promise<void> {
+  if (session?.mode !== "courriel") return;
+  const r = assistant.obtenir(reunionId);
+  const proprietaire = connecteur.proprietaire();
+  const adresses = r.participants.filter((p) => p !== proprietaire);
+  const cle = `${r.id}:v${r.version}:${[...adresses].sort().join(",")}`;
+  if (req.body?.accordEnvoi === cle) return;
+  const cal = await connecteur.lireCalendriers();
+  const destinataires = adresses.map((p) => ({ courriel: p, nom: cal.utilisateurs.find((u) => u.courriel === p)?.nom ?? p }));
+  throw new ErreurMetier("Cette action envoie un vrai courriel : votre accord est nécessaire.", 428, {
+    accordEnvoi: { cle, sujet: r.sujet, destinataires, calendrier: options.joindreCalendrier, suiviAutomatique, message: null },
+  });
 }
 
 app.get("/api/sante", route(async () => ({ ok: true, ia: assistant.nomIA })));
@@ -91,8 +205,10 @@ app.get(
       utilisateur: session ? cal.utilisateurs.find((u) => u.courriel === connecteur.proprietaire()) ?? null : null,
       entreprise: session ? cal.entreprise : null,
       ia: assistant.nomIA,
-      iaReelle: assistant.nomIA.startsWith("gemini"),
-      fournisseurs: FOURNISSEURS,
+      iaReelle: iaReelle(),
+      compte: resumeCompte(lireCompte()),
+      // Boîte réelle : automatisations qui enverront seules à la connexion.
+      envoiAutomatique: lireOptions(DOSSIER_LOCAL).confirmationAuto,
     };
   }),
 );
@@ -112,16 +228,102 @@ app.post(
   "/api/session/deconnexion",
   route(async () => {
     session = null;
+    arreterVerification();
     return { ok: true };
   }),
 );
 
+// Mode boîte réelle : vérifie la connexion, recharge l'état enregistré, puis lit la boîte.
 app.post(
-  "/api/session/:fournisseur",
+  "/api/session/courriel",
+  route(async () => {
+    if (assistant.progression.enCours) throw new ErreurMetier("Une lecture est en cours; réessayer dans un instant.", 409);
+    const compte = lireCompte();
+    if (!compte) throw new ErreurMetier("Aucun compte courriel configuré : cliquer « Configurer mon compte ».", 400);
+    const ia = creerAnalyseur();
+    if (!ia.nom.startsWith("gemini")) {
+      throw new ErreurMetier("Le mode boîte réelle exige Gemini (GEMINI_API_KEY dans Projet/.env) : l'IA simulée ne connaît que les courriels fictifs.", 400);
+    }
+    if (connexionEnCours) throw new ErreurMetier("Connexion à la boîte déjà en cours.", 409);
+    connexionEnCours = true;
+    let c: ConnecteurCourriel;
+    try {
+      c = new ConnecteurCourriel(compte, () => options);
+      await c.verifier();
+    } finally {
+      connexionEnCours = false;
+    }
+    arreterVerification();
+    fictif = null;
+    reel = c;
+    connecteur = c;
+    options = lireOptions(DOSSIER_LOCAL);
+    // L'état est écrit après chaque courriel lu, et après chaque action.
+    assistant = new Assistant(c, ia, sauvegarder);
+    const etat = c.etatAssistant();
+    if (etat) assistant.importerEtat(etat);
+    session = { mode: "courriel" };
+    lancerLecture();
+    demarrerVerification();
+    return { ok: true };
+  }),
+);
+
+// --- Compte courriel (écran d'accueil, sans session) -------------------------
+
+app.get(
+  "/api/compte",
+  route(async () => ({
+    compte: resumeCompte(lireCompte()),
+    clientIdMicrosoft: clientIdMicrosoftParDefaut(),
+    microsoft: etatConnexionMicrosoft(),
+  })),
+);
+
+// Teste la connexion IMAP et SMTP (sans rien envoyer), puis enregistre le compte.
+app.post(
+  "/api/compte",
   route(async (req) => {
-    const f = FOURNISSEURS.find((x) => x.id === req.params.fournisseur);
-    if (!f) throw new ErreurMetier(`Service inconnu : ${req.params.fournisseur}`, 404);
-    throw new ErreurMetier(`${f.nom} : ${f.raison}`, 501);
+    if (connexionEnCours) throw new ErreurMetier("Connexion à la boîte déjà en cours.", 409);
+    const existant = lireCompte();
+    const compte = compteDepuisFormulaire(req.body, existant);
+    connexionEnCours = true;
+    try {
+      await new ConnecteurCourriel(compte).verifier();
+    } finally {
+      connexionEnCours = false;
+    }
+    fermerBoiteReelle(); // un compte modifié se reconnecte depuis l'écran d'accueil
+    enregistrerCompte(compte);
+    annulerConnexionMicrosoft();
+    return { compte: resumeCompte({ ...compte, source: "ecran" }) };
+  }),
+);
+
+app.delete(
+  "/api/compte",
+  route(async () => {
+    fermerBoiteReelle();
+    supprimerCompte();
+    annulerConnexionMicrosoft();
+    return { compte: resumeCompte(lireCompte()) };
+  }),
+);
+
+app.post(
+  "/api/compte/microsoft",
+  route(async (req) => {
+    const clientId = String(req.body?.clientId ?? "").trim() || clientIdMicrosoftParDefaut();
+    if (!clientId) throw new ErreurMetier("Indiquer l'identifiant d'application Microsoft (Entra).");
+    return demarrerConnexionMicrosoft(clientId);
+  }),
+);
+app.get("/api/compte/microsoft", route(async () => etatConnexionMicrosoft()));
+app.delete(
+  "/api/compte/microsoft",
+  route(async () => {
+    annulerConnexionMicrosoft();
+    return { ok: true };
   }),
 );
 
@@ -143,7 +345,37 @@ app.get(
     utilisateurs: (await connecteur.lireCalendriers()).utilisateurs,
     reunions: assistant.listerReunions(),
     progression: assistant.progression,
+    options,
   })),
+);
+
+app.put(
+  "/api/options",
+  action(async (req) => {
+    const { accordEnvoi, ...modifs } = (req.body ?? {}) as Record<string, unknown>;
+    if (reel && modifs.confirmationAuto === true && !options.confirmationAuto && accordEnvoi !== "options:confirmationAuto") {
+      const proprietaire = connecteur.proprietaire();
+      const enAttente = assistant.listerReunions().filter((r) => r.statut === "a_confirmer");
+      const cal = await connecteur.lireCalendriers();
+      const adresses = [...new Set(enAttente.flatMap((r) => r.participants).filter((p) => p !== proprietaire))];
+      throw new ErreurMetier("Activer l'envoi automatique demande votre accord.", 428, {
+        accordEnvoi: {
+          cle: "options:confirmationAuto",
+          sujet: "Confirmation et envoi automatiques",
+          destinataires: adresses.map((p) => ({ courriel: p, nom: cal.utilisateurs.find((u) => u.courriel === p)?.nom ?? p })),
+          calendrier: options.joindreCalendrier,
+          suiviAutomatique: options.suiviParDefaut === "automatique",
+          message:
+            `Les ${enAttente.length} proposition(s) en attente seront confirmées et les invitations envoyées maintenant, ` +
+            "puis chaque nouvelle demande sans conflit, sans vous demander. Les destinataires actuels sont :",
+        },
+      });
+    }
+    options = modifierOptions(options, modifs);
+    if (reel) enregistrerOptions(DOSSIER_LOCAL, options);
+    demarrerVerification();
+    return options;
+  }),
 );
 
 app.post(
@@ -173,15 +405,63 @@ app.get("/api/reunions/:id", route(async (req) => assistant.obtenir(req.params.i
 app.post("/api/reunions/:id/prioritaire", action(async (req) => assistant.choisirPrioritaire(req.params.id)));
 app.post(
   "/api/reunions/:id/confirmer",
-  action(async (req) => assistant.confirmer(req.params.id, req.body?.modeSuivi, req.body?.debut)),
+  action(async (req) => {
+    // Erreurs évidentes signalées avant de demander l'accord.
+    const r = assistant.obtenir(req.params.id);
+    if (r.statut === "date_a_confirmer" && !req.body?.debut) {
+      throw new ErreurMetier("Aucune place trouvée : indiquer la date à confirmer (champ debut).", 400);
+    }
+    if (r.statut !== "a_confirmer" && r.statut !== "date_a_confirmer") {
+      throw new ErreurMetier(`Impossible de confirmer une réunion au statut « ${r.statut} ».`, 409);
+    }
+    await exigerAccordEnvoi(req, req.params.id, req.body?.modeSuivi === "automatique");
+    return assistant.confirmer(req.params.id, req.body?.modeSuivi, req.body?.debut);
+  }),
 );
 app.post("/api/reunions/:id/ignorer", action(async (req) => assistant.ignorer(req.params.id)));
-app.post("/api/reunions/:id/mode", action(async (req) => assistant.changerMode(req.params.id, req.body?.modeSuivi)));
-app.post("/api/reunions/:id/creneau", action(async (req) => assistant.choisirCreneau(req.params.id, req.body?.debut)));
+app.post(
+  "/api/reunions/:id/mode",
+  action(async (req) => {
+    // Passer en automatique autorise l'assistant à envoyer seul des mises à
+    // jour (et, pendant une décision, à replanifier tout de suite) : accord demandé.
+    if (req.body?.modeSuivi === "automatique") {
+      await exigerAccordEnvoi(req, req.params.id, true);
+    }
+    return assistant.changerMode(req.params.id, req.body?.modeSuivi);
+  }),
+);
+app.post(
+  "/api/reunions/:id/creneau",
+  action(async (req) => {
+    if (typeof req.body?.debut !== "string") throw new ErreurMetier("Indiquer le nouveau moment (champ debut).", 400);
+    await exigerAccordEnvoi(req, req.params.id, false);
+    return assistant.choisirCreneau(req.params.id, req.body?.debut);
+  }),
+);
 
 app.put(
   "/api/utilisateurs/:courriel/preferences",
   action(async (req) => assistant.modifierPreferences(req.params.courriel, req.body ?? {})),
+);
+
+// Boîte réelle : membres de l'équipe (les seules personnes qui peuvent être invitées).
+app.post(
+  "/api/equipe",
+  action(async (req) => {
+    await exigerBoiteReelle().ajouterMembre({
+      courriel: String(req.body?.courriel ?? ""),
+      nom: String(req.body?.nom ?? ""),
+      role: String(req.body?.role ?? ""),
+    });
+    return (await connecteur.lireCalendriers()).utilisateurs;
+  }),
+);
+app.delete(
+  "/api/equipe/:courriel",
+  action(async (req) => {
+    await exigerBoiteReelle().retirerMembre(req.params.courriel.toLowerCase());
+    return (await connecteur.lireCalendriers()).utilisateurs;
+  }),
 );
 
 app.get("/api/calendriers", route(async () => connecteur.lireCalendriers()));
@@ -217,8 +497,10 @@ app.post(
     const test = chargerReponses().find((r) => r.id === req.params.id);
     if (!test) throw new ErreurMetier(`Réponse fictive inconnue : ${req.params.id}`, 404);
     const reunion = assistant.obtenir(`R-${test.demande}`);
-    connecteur.recevoir(courrielDeReponse(test, reunion, connecteur.proprietaire()));
-    return { traitement: await assistant.traiterNouveauxCourriels(), reunion };
+    fictif!.recevoir(courrielDeReponse(test, reunion, connecteur.proprietaire()));
+    const traitement = await assistant.traiterNouveauxCourriels();
+    await assistant.executer(automatiser);
+    return { traitement, reunion };
   }),
 );
 
@@ -248,7 +530,7 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
         : err instanceof Error
           ? err.message
           : String(err);
-  res.status(statut).json({ erreur: message });
+  res.status(statut).json({ erreur: message, ...(err instanceof ErreurMetier && err.details ? err.details : {}) });
 });
 
 function ouvrirNavigateur(url: string): void {
@@ -269,6 +551,17 @@ app.listen(config.port, () => {
   const url = `http://localhost:${config.port}`;
   console.log(`Assistant de planification : ${url}`);
   console.log(`IA : ${assistant.nomIA}`);
+  let compte: ReturnType<typeof lireCompte> = null;
+  try {
+    compte = lireCompte();
+  } catch (e) {
+    console.error((e as Error).message);
+  }
+  console.log(
+    compte
+      ? `Boîte réelle : ${compte.adresse} (${compte.fournisseur}; à connecter depuis l'écran d'accueil)`
+      : "Boîte réelle : aucun compte configuré (bouton « Configurer mon compte » sur l'écran d'accueil)",
+  );
   if (!existsSync(join(RACINE_PROJET, "public", "index.html"))) {
     console.log("Tableau de bord absent : lancer « npm run construire » (ou « npm run demarrer »).");
   }

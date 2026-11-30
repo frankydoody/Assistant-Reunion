@@ -1,7 +1,9 @@
 // Erreur prévue par les règles de l'assistant (requête invalide, action
 // impossible dans l'état actuel). Le serveur la renvoie avec son code HTTP.
 export class ErreurMetier extends Error {
-  constructor(message: string, readonly statut = 400) {
+  // details : données renvoyées avec l'erreur (par exemple les destinataires
+  // d'un courriel qui attend l'accord de l'utilisateur).
+  constructor(message: string, readonly statut = 400, readonly details?: Record<string, unknown>) {
     super(message);
     this.name = "ErreurMetier";
   }

@@ -26,3 +26,13 @@ Toutes les captures viennent de l'application en mode démo (PME fictive « Atel
 | `16-replanification-automatique.png` | Replanification automatique après un refus, visible dans l'historique (IA simulée) | 2.2 ou 3 |
 
 Les sources des diagrammes (format Mermaid) sont dans `sources-diagrammes/` : elles s'affichent aussi directement sur GitHub.
+
+## Ajoutées pour le rapport final
+
+| Fichier | Contenu |
+|---|---|
+| `17-moments-a-eviter.png` | Détail de « Point budget T4 » après le refus de Mathieu (R03) et celui de Sarah, en formation mercredi (R11) : 2 replanifications automatiques, mercredi exclu, section « Moments à éviter ». IA simulée, 25 novembre 2026 |
+| `18-boite-reelle.png` | Mode boîte réelle (compte de test, vrais serveurs IMAP et SMTP, Gemini) : la réponse d'un participant, arrivée par courriel et détectée par la vérification automatique, attend la décision de l'utilisateur. 28 novembre 2026 |
+| `24-resultats-v1-v2.png` | Résultats de Gemini (`gemini-3.1-flash-lite`) à la mi-parcours (prompts v1) et dans la version finale (prompts v2, sans cache), comparés aux cibles du plan |
+| `19-configuration-compte.png` | Écran d'accueil sans compte : configuration du compte courriel (Gmail, Outlook.com, Microsoft 365, autre) et rappel qu'aucune invitation ne part sans accord. 28 novembre 2026 |
+| `25-accord-envoi.png` | Boîte réelle : fenêtre d'accord avant l'envoi d'une invitation, avec les destinataires. 28 novembre 2026 |

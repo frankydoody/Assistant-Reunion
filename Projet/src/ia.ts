@@ -39,9 +39,10 @@ export function creerAnalyseurSimule(): AnalyseurSimule {
   );
 }
 
-export function creerAnalyseur(): AnalyseurIA {
+// sansSecours : l'évaluation mesure un seul modèle, sans modèle de secours.
+export function creerAnalyseur(options: { sansSecours?: boolean } = {}): AnalyseurIA {
   const mode = config.modeIA || (config.cleGemini ? "gemini" : "simulee");
   if (mode === "simulee") return creerAnalyseurSimule();
   if (!config.cleGemini) throw new Error("IA_MODE=gemini, mais GEMINI_API_KEY est vide dans Projet/.env.");
-  return new AnalyseurGemini(config.cleGemini, config.modeleGemini, config.urlApiGemini);
+  return new AnalyseurGemini(config.cleGemini, config.modeleGemini, config.urlApiGemini, options.sansSecours ? null : config.modeleSecours);
 }

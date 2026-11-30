@@ -204,6 +204,17 @@ try {
     if ($config.ContainsKey('GEMINI_MODELE') -and $config['GEMINI_MODELE']) { $modele = $config['GEMINI_MODELE'] }
     Ecrire-Ok "IA : Gemini ($modele), clé présente."
   }
+  $adresse = ''
+  if ($config.ContainsKey('COURRIEL_ADRESSE')) { $adresse = $config['COURRIEL_ADRESSE'] }
+  if ($adresse) {
+    if ($config.ContainsKey('COURRIEL_MOT_DE_PASSE') -and $config['COURRIEL_MOT_DE_PASSE']) {
+      Ecrire-Ok "Boîte réelle : $adresse (vérifier avec npm run tester-courriel)"
+    } else {
+      Ecrire-Attention "Boîte réelle : COURRIEL_MOT_DE_PASSE manque pour $adresse. Le mode démo reste offert."
+    }
+  } else {
+    Ecrire-Info 'Boîte réelle : à configurer depuis l''écran d''accueil (« Configurer mon compte »), ou essayer la démo.'
+  }
   Ecrire-Ok "Port : $port"
 
   # 4. Dépendances npm

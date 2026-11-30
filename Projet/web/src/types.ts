@@ -2,25 +2,54 @@
 
 export type { CourrielEnvoye, EtatReponse, ModeSuivi, Reunion, StatutReunion } from "../../src/modele";
 export type { Calendriers, CourrielRecu, Evenement, Preferences, Utilisateur } from "../../src/types";
+export type { OptionsAutomatisation } from "../../src/modele";
+import type { OptionsAutomatisation } from "../../src/modele";
 import type { CourrielRecu, Utilisateur } from "../../src/types";
 import type { Reunion } from "../../src/modele";
 
-export interface Fournisseur {
-  id: string;
+export type FournisseurCourriel = "gmail" | "outlook" | "microsoft365" | "autre";
+
+// Compte courriel configuré (sans secret).
+export interface ResumeCompte {
+  fournisseur: FournisseurCourriel;
+  adresse: string;
   nom: string;
-  description: string;
-  disponible: boolean;
-  raison: string;
+  source: "ecran" | "env";
+  imapHote: string;
+  imapPort: number;
+  smtpHote: string;
+  smtpPort: number;
+  motDePasseEnregistre: boolean;
+  microsoftConnecte: boolean;
+}
+
+export interface EtatConnexionMicrosoft {
+  etat: "en_attente" | "reussie" | "echec";
+  codeUtilisateur: string;
+  adresseVerification: string;
+  adresse: string | null;
+  erreur: string | null;
+}
+
+// Envoi réel qui attend l'accord de l'utilisateur.
+export interface DemandeAccord {
+  cle: string;
+  sujet: string;
+  destinataires: { courriel: string; nom: string }[];
+  calendrier: boolean;
+  suiviAutomatique: boolean; // l'assistant pourra ensuite envoyer seul des mises à jour
+  message: string | null; // texte propre à l'action (par exemple l'envoi automatique)
 }
 
 export interface Session {
   connecte: boolean;
-  mode: "demo" | null;
+  mode: "demo" | "courriel" | null;
   utilisateur: Utilisateur | null;
   entreprise: string | null;
   ia: string;
   iaReelle: boolean;
-  fournisseurs: Fournisseur[];
+  compte: ResumeCompte | null;
+  envoiAutomatique: boolean; // boîte réelle : option « confirmer et envoyer sans attendre » active
 }
 
 export interface Progression {
@@ -37,6 +66,7 @@ export interface Etat {
   utilisateurs: Utilisateur[];
   reunions: Reunion[];
   progression: Progression;
+  options: OptionsAutomatisation;
 }
 
 export interface CourrielBoite extends CourrielRecu {

@@ -69,6 +69,7 @@ export function Cadre() {
         </a>
         <div className="barre-droite">
           {session.mode === "demo" && <Puce ton="jaune">Mode démo</Puce>}
+          {session.mode === "courriel" && <Puce ton="vert">Boîte réelle</Puce>}
           <Puce ton={session.iaReelle ? "vert" : "neutre"} titre={session.ia}>
             {session.iaReelle ? "IA : Gemini" : "IA simulée"}
           </Puce>

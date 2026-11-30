@@ -74,8 +74,14 @@ export type TypeReponse = "acceptation" | "refus" | "deplacement";
 export interface ReponseTest {
   id: string;
   demande: string; // identifiant du courriel de demande de réunion
+  // Moment de l'invitation à laquelle le participant répond, si ce n'est pas
+  // le premier créneau de la demande (réponse à une invitation mise à jour).
+  // Sert à l'évaluation de l'IA, pour lui donner le bon contexte.
+  creneauPrevu?: { debut: string; fin: string };
   de: string;
   date: string;
   corps: string;
-  attendu: { type: TypeReponse; fenetre: Fenetre | null };
+  // indisponible : période où le participant dit ne pas être libre (« mercredi je
+  // suis pris »); absente ou null s'il n'en mentionne aucune.
+  attendu: { type: TypeReponse; fenetre: Fenetre | null; indisponible?: Fenetre | null };
 }

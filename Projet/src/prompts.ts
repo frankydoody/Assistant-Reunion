@@ -9,7 +9,9 @@ import { formaterCreneau, nomDuJour } from "./dates";
 import type { ContexteAnalyse, ContexteReponse } from "./ia";
 import type { CourrielRecu } from "./types";
 
-export const VERSION_PROMPTS = "v1";
+// v1 : analyse et réponses. v2 : la réponse donne aussi les moments où le
+// participant n'est pas disponible (le prompt d'analyse est inchangé).
+export const VERSION_PROMPTS = "v2";
 
 function dateAvecJour(date: string): string {
   return `${nomDuJour(date)} ${date.slice(0, 10)}, ${date.slice(11)} (${date})`;
@@ -83,7 +85,11 @@ export function promptReponse(c: CourrielRecu, ctx: ContexteReponse): { systeme:
 - refus : le participant ne pourra pas être présent et ne propose aucun autre moment;
 - deplacement : le participant demande un autre moment ou en propose un, même s'il refuse le moment prévu.
 
-Si le type est deplacement et qu'un moment précis est mentionné, donne fenetreDebut et fenetreFin au format AAAA-MM-JJTHH:MM, calculées à partir de la date de la réponse : un jour nommé seul désigne sa prochaine occurrence; « matin » : de 09:00 à 12:00; « après-midi » : de 12:00 à 17:00; « fin de journée » : de 15:00 à 17:00; une journée entière : de 09:00 à 17:00. Sinon, mets null aux deux.`;
+Les dates sont au format AAAA-MM-JJTHH:MM et se calculent à partir de la date de la réponse : un jour nommé seul désigne sa prochaine occurrence; « matin » : de 09:00 à 12:00; « après-midi » : de 12:00 à 17:00; « fin de journée » : de 15:00 à 17:00; une journée entière : de 09:00 à 17:00.
+
+fenetreDebut et fenetreFin : si le type est deplacement et qu'un moment précis est proposé, la période proposée. Sinon, mets null aux deux.
+
+indisponibleDebut et indisponibleFin : si le participant nomme une période où il n'est PAS disponible (par exemple « mardi je suis en déplacement » ou « absent lundi matin »), cette période. Ne compte pas le moment prévu de la réunion lui-même lorsqu'il est seulement désigné par « ce moment-là » ou « à cette heure » : mets alors null aux deux. Mets aussi null aux deux pour une acceptation.`;
 
   const message = `Réunion : ${ctx.sujet}
 Moment prévu : ${formaterCreneau(ctx.creneau)}
@@ -101,7 +107,9 @@ export const SCHEMA_REPONSE = {
     type: { type: "STRING", format: "enum", enum: ["acceptation", "refus", "deplacement"] },
     fenetreDebut: { type: "STRING", nullable: true, description: "AAAA-MM-JJTHH:MM" },
     fenetreFin: { type: "STRING", nullable: true, description: "AAAA-MM-JJTHH:MM" },
+    indisponibleDebut: { type: "STRING", nullable: true, description: "AAAA-MM-JJTHH:MM" },
+    indisponibleFin: { type: "STRING", nullable: true, description: "AAAA-MM-JJTHH:MM" },
   },
-  required: ["type", "fenetreDebut", "fenetreFin"],
-  propertyOrdering: ["type", "fenetreDebut", "fenetreFin"],
+  required: ["type", "fenetreDebut", "fenetreFin", "indisponibleDebut", "indisponibleFin"],
+  propertyOrdering: ["type", "fenetreDebut", "fenetreFin", "indisponibleDebut", "indisponibleFin"],
 };

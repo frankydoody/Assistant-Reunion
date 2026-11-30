@@ -6,6 +6,31 @@ import { ActionsConflit, ActionsConfirmer, ActionsDateAConfirmer, ActionsInterve
 import { useApp } from "../contexte";
 import { lien } from "../routeur";
 
+// Rappel de ce que l'assistant fait seul, et de la règle d'envoi.
+function BandeauAutomatisation() {
+  const { etat, session } = useApp();
+  if (!etat) return null;
+  const o = etat.options;
+  const actives = [
+    o.prioriteAuto && "créneaux en double réglés seuls",
+    o.dateSuggereeAuto && "date suggérée retenue",
+    o.confirmationAuto && "confirmation et envoi des invitations",
+    o.suiviParDefaut === "automatique" && "suivi automatique par défaut",
+  ].filter(Boolean);
+  const reel = session.mode === "courriel";
+  return (
+    <div className={reel && o.confirmationAuto ? "bandeau bandeau-jaune" : "bandeau"} role="note">
+      <strong>{reel ? "Boîte réelle." : "Mode démo."}</strong>{" "}
+      {reel
+        ? o.confirmationAuto
+          ? "Les invitations sont confirmées et envoyées sans attendre (option activée)."
+          : "Rien n'est envoyé sans votre accord : chaque envoi affiche les destinataires et attend votre confirmation."
+        : "Aucun courriel réel n'est envoyé."}{" "}
+      Automatisations : {actives.length ? actives.join(", ") : "aucune"} (<a href={lien("parametres")}>Paramètres</a>).
+    </div>
+  );
+}
+
 export function ATraiter() {
   const { etat } = useApp();
   if (!etat) return null;
@@ -23,6 +48,7 @@ export function ATraiter() {
         titre="À traiter"
         sousTitre={total === 0 && etat.progression.erreurs.length ? "La lecture de la boîte a échoué : voir la cause ci-dessous." : total === 0 ? "Tout est à jour." : total === 1 ? "1 réunion attend votre décision." : `${total} réunions attendent votre décision.`}
       />
+      <BandeauAutomatisation />
       <BarreLecture />
 
       {total === 0 && !etat.progression.enCours && etat.progression.erreurs.length === 0 && (

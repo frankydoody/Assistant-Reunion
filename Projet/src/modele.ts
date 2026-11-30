@@ -29,6 +29,7 @@ export interface AnalyseCourriel {
 export interface InterpretationReponse {
   type: TypeReponse;
   fenetre: Fenetre | null; // moment proposé par le participant, s'il y en a un
+  indisponible: Fenetre | null; // période où le participant dit ne pas être libre
 }
 
 export interface Reunion {
@@ -59,6 +60,7 @@ export interface Reunion {
   reponses: Record<string, EtatReponse>;
   replanifications: number; // replanifications automatiques depuis la dernière décision de l'utilisateur
   creneauxRefuses: Creneau[];
+  indisponibilites: { participant: string; fenetre: Fenetre }[]; // moments à éviter, tirés des réponses
   derniereDemande: { fenetre: Fenetre | null; plusTot: string } | null; // dernier refus ou déplacement
 
   historique: { quand: string; evenement: string }[];
@@ -72,4 +74,18 @@ export interface CourrielEnvoye {
   corps: string;
   reunionId: string;
   version: number;
+  // Pour l'invitation de calendrier (.ics) jointe par le connecteur réel.
+  sujet?: string;
+  creneau?: { debut: string; fin: string };
+}
+
+// Options d'automatisation (voir src/options.ts) : chaque opération que l'assistant peut faire seul.
+export interface OptionsAutomatisation {
+  lectureAuto: boolean; // vérifier la boîte régulièrement (boîte réelle)
+  intervalleS: number; // délai entre deux vérifications, en secondes
+  prioriteAuto: boolean; // créneaux en double : la demande reçue en premier devient prioritaire
+  dateSuggereeAuto: boolean; // aucune place : retenir la date suggérée comme proposition
+  confirmationAuto: boolean; // confirmer les propositions et envoyer les invitations sans attendre
+  suiviParDefaut: ModeSuivi; // suivi des réponses proposé (et utilisé par la confirmation automatique)
+  joindreCalendrier: boolean; // joindre l'invitation de calendrier (.ics) aux courriels
 }

@@ -119,10 +119,17 @@ for (const r of assistant.listerReunions().filter((x) => x.version > 0)) {
     erreurs.push(`${r.id} : invitation de la version ${r.version} introuvable`);
   }
   if (r.replanifications > 2) erreurs.push(`${r.id} : plus de 2 replanifications automatiques`);
+  // Une réunion replanifiée par l'assistant ne tombe jamais sur un moment où
+  // un participant a dit ne pas être libre.
+  for (const i of r.indisponibilites) {
+    if (r.creneau && r.creneau.debut < i.fenetre.fin && i.fenetre.debut < r.creneau.fin) {
+      erreurs.push(`${r.id} : placée pendant un moment où ${nom(i.participant)} n'est pas disponible`);
+    }
+  }
 }
 
 console.log(`\nStatuts finaux       : ${compterStatuts()}`);
 console.log(`Courriels envoyés    : ${envois.filter((e) => e.type === "invitation").length} invitations, ${envois.filter((e) => e.type === "mise_a_jour").length} mises à jour`);
-console.log(`Vérifications        : ${erreurs.length === 0 ? "aucun chevauchement dans les calendriers, calendriers et invitations cohérents" : ""}`);
+console.log(`Vérifications        : ${erreurs.length === 0 ? "aucun chevauchement dans les calendriers, calendriers et invitations cohérents, aucune réunion sur un moment à éviter" : ""}`);
 for (const e of erreurs) console.log(`  ERREUR : ${e}`);
 if (erreurs.length > 0) process.exit(1);

@@ -57,6 +57,18 @@ export function DetailReunion({ id }: { id: string }) {
                   </dd>
                 </>
               )}
+              {r.indisponibilites.length > 0 && (
+                <>
+                  <dt>Moments à éviter</dt>
+                  <dd>
+                    {r.indisponibilites.map((i, n) => (
+                      <div key={n}>
+                        {personnes.nom(i.participant)} : {formaterFenetre(i.fenetre)}
+                      </div>
+                    ))}
+                  </dd>
+                </>
+              )}
             </dl>
             {r.motif && <p className="motif">{r.motif}</p>}
           </section>

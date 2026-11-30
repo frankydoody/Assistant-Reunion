@@ -85,11 +85,22 @@ export function validerAnalyse(
   return { analyse: { estReunion: true, sujet, participants, dureeMinutes, fenetre }, avertissements };
 }
 
-export function validerInterpretation(brut: unknown, courriel: CourrielRecu): InterpretationReponse {
+// Une période illisible ou déjà passée est ignorée, mais signalée dans
+// `avertissements` pour que l'utilisateur le voie dans l'historique.
+export function validerInterpretation(
+  brut: unknown,
+  courriel: CourrielRecu,
+  avertissements: string[] = [],
+): InterpretationReponse {
   if (!estObjet(brut) || !TYPES_REPONSE.includes(brut.type as TypeReponse)) {
     throw new ErreurIA("Réponse de l'IA invalide : type de réponse inconnu.");
   }
   const type = brut.type as TypeReponse;
-  const fenetre = type === "deplacement" ? validerFenetre(brut.fenetre, courriel.date, []) : null;
-  return { type, fenetre };
+  const avertFenetre: string[] = [];
+  const avertIndisponible: string[] = [];
+  const fenetre = type === "deplacement" ? validerFenetre(brut.fenetre, courriel.date, avertFenetre) : null;
+  const indisponible = type === "acceptation" ? null : validerFenetre(brut.indisponible, courriel.date, avertIndisponible);
+  if (avertFenetre.length) avertissements.push("Moment proposé illisible ou déjà passé : ignoré.");
+  if (avertIndisponible.length) avertissements.push("Moment à éviter illisible ou déjà passé : ignoré.");
+  return { type, fenetre, indisponible };
 }

@@ -49,9 +49,12 @@ export class Assistant {
   private file: Promise<unknown> = Promise.resolve();
   readonly progression: Progression = { enCours: false, total: 0, traites: 0, erreurs: [], dernierResultat: null };
 
+  // apresCourriel : appelé après chaque courriel lu (dans la file des actions),
+  // pour que la boîte réelle enregistre son état au fur et à mesure.
   constructor(
     private readonly connecteur: Connecteur,
     private readonly ia: AnalyseurIA,
+    private readonly apresCourriel: () => void = () => {},
   ) {}
 
   get nomIA(): string {
@@ -68,6 +71,18 @@ export class Assistant {
     const resultat = this.file.then(action, action);
     this.file = resultat.catch(() => undefined);
     return resultat;
+  }
+
+  // État à conserver entre deux démarrages (mode boîte réelle). Le mode démo
+  // ne l'utilise pas : il repart toujours des données fictives.
+  exporterEtat(): { reunions: Reunion[]; prochainGroupe: number } {
+    return structuredClone({ reunions: this.listerReunions(), prochainGroupe: this.prochainGroupe });
+  }
+
+  importerEtat(etat: { reunions: Reunion[]; prochainGroupe: number }): void {
+    this.reunions.clear();
+    for (const r of structuredClone(etat.reunions)) this.reunions.set(r.id, r);
+    this.prochainGroupe = etat.prochainGroupe;
   }
 
   obtenir(id: string): Reunion {
@@ -91,7 +106,18 @@ export class Assistant {
       erreurs: [],
     };
     if (this.progression.enCours) throw new ErreurMetier("La lecture de la boîte de réception est déjà en cours.", 409);
-    const nouveaux = await this.connecteur.nouveauxCourriels();
+    // Marquée en cours AVANT d'attendre la boîte : une 2e lecture lancée pendant
+    // la connexion IMAP (vérification périodique, bouton) est refusée.
+    Object.assign(this.progression, { enCours: true, total: 0, traites: 0, erreurs: [] });
+    let nouveaux: CourrielRecu[];
+    try {
+      nouveaux = await this.connecteur.nouveauxCourriels();
+    } catch (e) {
+      // Boîte injoignable (réseau, mot de passe) : affiché dans la barre de lecture.
+      resultat.erreurs.push({ courriel: "boîte de réception", message: e instanceof Error ? e.message : String(e) });
+      Object.assign(this.progression, { enCours: false, total: 0, traites: 0, erreurs: [...resultat.erreurs], dernierResultat: resultat });
+      return resultat;
+    }
     Object.assign(this.progression, { enCours: true, total: nouveaux.length, traites: 0, erreurs: [] });
     let quotaEpuise = false;
     try {
@@ -113,6 +139,7 @@ export class Assistant {
             resultat.erreurs.push({ courriel: c.id, message: e instanceof Error ? e.message : String(e) });
             if (e instanceof ErreurQuota) quotaEpuise = true; // inutile d'essayer les suivants
           }
+          this.apresCourriel();
         });
         this.progression.traites++;
         this.progression.erreurs = [...resultat.erreurs];
@@ -152,6 +179,7 @@ export class Assistant {
       reponses: {},
       replanifications: 0,
       creneauxRefuses: [],
+      indisponibilites: [],
       derniereDemande: null,
       historique: [],
     };
@@ -251,6 +279,9 @@ export class Assistant {
     this.verifierCalendriers(cal, r, creneau);
 
     const proprietaire = this.connecteur.proprietaire();
+    // L'invitation part d'abord : si l'envoi échoue (serveur SMTP), la réunion
+    // revient à son état précédent et peut être confirmée de nouveau.
+    const avant = structuredClone(r);
     r.creneau = creneau;
     r.modeSuivi = modeSuivi;
     r.version = 1;
@@ -259,13 +290,55 @@ export class Assistant {
     r.motif = null;
     r.groupeConflit = null;
     r.reponses = Object.fromEntries(r.participants.map((p) => [p, p === proprietaire ? "acceptation" : "en_attente"]));
-
+    try {
+      await this.envoyerInvitations(r, cal);
+    } catch (e) {
+      Object.assign(r, avant);
+      throw e;
+    }
     await this.connecteur.creerEvenements(r.id, r.sujet, r.participants, creneau);
-    await this.envoyerInvitations(r, cal);
     this.noter(r, `Confirmée par l'utilisateur (suivi ${modeSuivi}) : ${formaterCreneau(creneau)}. Invitation envoyée.`);
     this.verifierSiPlanifiee(r);
     await this.revaliderReservations();
     return r;
+  }
+
+  // Opérations que l'utilisateur a choisi d'automatiser (Paramètres,
+  // « Automatisation »). Chacune est notée dans l'historique de la réunion.
+  async appliquerAutomatisations(o: {
+    prioriteAuto: boolean;
+    dateSuggereeAuto: boolean;
+    confirmationAuto: boolean;
+    suiviParDefaut: ModeSuivi;
+  }): Promise<void> {
+    if (o.prioriteAuto) {
+      // Créneaux en double : la demande reçue en premier devient prioritaire.
+      for (;;) {
+        const premiere = this.listerReunions().find((r) => r.statut === "conflit" && r.groupeConflit);
+        if (!premiere) break;
+        await this.choisirPrioritaire(premiere.id);
+        this.noter(premiere, "Choix automatique (option « créneaux en double ») : demande reçue en premier.");
+      }
+    }
+    if (o.dateSuggereeAuto) {
+      const cal = await this.connecteur.lireCalendriers();
+      for (const r of this.listerReunions().filter((x) => x.statut === "date_a_confirmer" && x.suggestion)) {
+        if (!this.estLibre(cal, r, r.suggestion!)) continue;
+        const suggestion = r.suggestion!;
+        this.reserver(r, suggestion);
+        this.noter(r, `Date suggérée retenue automatiquement (option) : ${formaterCreneau(suggestion)}.`);
+      }
+    }
+    if (o.confirmationAuto) {
+      for (const r of this.listerReunions().filter((x) => x.statut === "a_confirmer")) {
+        try {
+          await this.confirmer(r.id, o.suiviParDefaut);
+          this.noter(r, "Confirmation et envoi automatiques (option « confirmer les propositions »).");
+        } catch (e) {
+          this.noter(r, `Confirmation automatique impossible : ${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+    }
   }
 
   async ignorer(id: string): Promise<Reunion> {
@@ -311,8 +384,10 @@ export class Assistant {
     }
 
     const brut = await this.ia.interpreterReponse(c, { sujet: r.sujet, creneau: r.creneau });
-    const { type, fenetre } = validerInterpretation(brut, c);
+    const avertissements: string[] = [];
+    const { type, fenetre, indisponible } = validerInterpretation(brut, c, avertissements);
     r.reponses[participant] = type;
+    for (const a of avertissements) this.noter(r, `Réponse de ${nom} : ${a}`);
 
     if (type === "acceptation") {
       this.noter(r, `${nom} accepte.`);
@@ -322,10 +397,14 @@ export class Assistant {
 
     if (!r.creneauxRefuses.some((x) => x.debut === r.creneau!.debut)) r.creneauxRefuses.push(r.creneau);
     r.derniereDemande = { fenetre, plusTot: c.date > r.recueLe ? c.date : r.recueLe };
+    // Moment à éviter : la période où le participant dit ne pas être libre est
+    // exclue de toutes les replanifications suivantes de cette réunion.
+    if (indisponible) r.indisponibilites.push({ participant, fenetre: indisponible });
     const description =
-      type === "refus"
+      (type === "refus"
         ? `${nom} refuse le créneau`
-        : `${nom} demande un autre moment${fenetre ? ` (${formaterFenetre(fenetre)})` : ""}`;
+        : `${nom} demande un autre moment${fenetre ? ` (${formaterFenetre(fenetre)})` : ""}`) +
+      (indisponible ? `; pas disponible ${formaterFenetre(indisponible)}` : "");
     this.noter(r, `${description}.`);
 
     if (r.modeSuivi !== "automatique" || r.statut === "intervention_requise") {
@@ -511,21 +590,34 @@ export class Assistant {
   }
 
   // Nouveau créneau après un refus ou une demande de déplacement. On essaie,
-  // dans l'ordre : le moment proposé par le participant, les dates de la
-  // demande d'origine, puis la plage de recherche de l'utilisateur. Les
-  // créneaux déjà refusés sont exclus.
+  // dans l'ordre : le moment proposé par le participant, le reste de la ou des
+  // journées proposées, les dates de la demande d'origine, puis la plage de
+  // recherche de l'utilisateur. Les créneaux déjà refusés et les moments où un
+  // participant a dit ne pas être libre sont exclus.
   private async calculerNouveauCreneau(r: Reunion): Promise<Creneau | null> {
     const cal = await this.connecteur.lireCalendriers();
     const sansCetteReunion = { ...cal, evenements: cal.evenements.filter((e) => e.reunionId !== r.id) };
     const bloques = [
       ...this.reservations(),
       ...r.creneauxRefuses.map((creneau) => ({ participants: r.participants, creneau })),
+      ...r.indisponibilites.map((i) => ({ participants: [i.participant], creneau: i.fenetre })),
     ];
     const plusTot = r.derniereDemande?.plusTot ?? r.recueLe;
     const essais: (Fenetre | null)[] = [];
-    if (r.derniereDemande?.fenetre) essais.push(r.derniereDemande.fenetre);
+    const proposee = r.derniereDemande?.fenetre;
+    if (proposee) {
+      essais.push(proposee);
+      essais.push({ debut: `${proposee.debut.slice(0, 10)}T00:00`, fin: `${proposee.fin.slice(0, 10)}T23:59` });
+    }
     if (r.fenetre) essais.push(r.fenetre);
-    essais.push(null);
+    // Dernier recours : la plage de recherche, mais jamais avant le début des
+    // dates demandées (comme pour une date à confirmer).
+    const finPlage = ajouterMinutes(plusTot, this.plage(cal) * 24 * 60);
+    if (r.fenetre && r.fenetre.debut > plusTot) {
+      if (r.fenetre.debut < finPlage) essais.push({ debut: r.fenetre.debut, fin: finPlage });
+    } else {
+      essais.push(null);
+    }
     for (const fenetre of essais) {
       const c = trouverCreneau(sansCetteReunion, this.demande(r, cal, fenetre, plusTot), bloques);
       if (c) return c;
@@ -541,15 +633,24 @@ export class Assistant {
   }
 
   private async replanifier(r: Reunion, creneau: Creneau, origine: "automatique" | "utilisateur"): Promise<void> {
-    await this.connecteur.deplacerEvenements(r.id, creneau);
     const proprietaire = this.connecteur.proprietaire();
+    // La mise à jour part d'abord : si l'envoi échoue, rien ne change (ni la
+    // réunion, ni les calendriers, ni le compteur de replanifications).
+    const avant = structuredClone(r);
     r.creneau = creneau;
     r.version++;
     r.statut = "en_attente_reponses";
     r.motif = null;
     r.suggestion = null;
     r.reponses = Object.fromEntries(r.participants.map((p) => [p, p === proprietaire ? "acceptation" : "en_attente"]));
-    await this.envoyerInvitations(r, await this.connecteur.lireCalendriers());
+    try {
+      await this.envoyerInvitations(r, await this.connecteur.lireCalendriers());
+    } catch (e) {
+      Object.assign(r, avant);
+      if (origine === "automatique") r.replanifications = Math.max(0, r.replanifications - 1);
+      throw e;
+    }
+    await this.connecteur.deplacerEvenements(r.id, creneau);
     this.noter(
       r,
       `${origine === "automatique" ? "Replanifiée automatiquement" : "Déplacée par l'utilisateur"} : ${formaterCreneau(creneau)}. Nouvelle invitation envoyée (version ${r.version}).`,
@@ -571,6 +672,8 @@ export class Assistant {
       corps,
       reunionId: r.id,
       version: r.version,
+      sujet: r.sujet,
+      creneau: r.creneau ? { debut: r.creneau.debut, fin: r.creneau.fin } : undefined,
     });
   }
 

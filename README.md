@@ -18,12 +18,13 @@ Le projet fonctionne entièrement avec des **données fictives** : une PME inven
 3. [Installation pas à pas](#3-installation-pas-à-pas)
 4. [Configuration : le fichier .env](#4-configuration--le-fichier-env)
 5. [Scénario de test suggéré (10 minutes)](#5-scénario-de-test-suggéré-10-minutes)
-6. [Les pages de l'application](#6-les-pages-de-lapplication)
-7. [Comment l'assistant décide](#7-comment-lassistant-décide)
-8. [Commandes utiles](#8-commandes-utiles)
-9. [Dépannage](#9-dépannage)
-10. [Organisation du dépôt](#10-organisation-du-dépôt)
-11. [Limites connues](#11-limites-connues)
+6. [Boîte réelle : utiliser son propre courriel](#6-boîte-réelle--utiliser-son-propre-courriel)
+7. [Les pages de l'application](#7-les-pages-de-lapplication)
+8. [Comment l'assistant décide](#8-comment-lassistant-décide)
+9. [Commandes utiles](#9-commandes-utiles)
+10. [Dépannage](#10-dépannage)
+11. [Organisation du dépôt](#11-organisation-du-dépôt)
+12. [Limites connues](#12-limites-connues)
 
 ---
 
@@ -113,9 +114,14 @@ Le fichier `Projet/.env` contient la configuration. Il n'est **jamais** envoyé 
 | `IA_MODE` | Forcer `gemini` ou `simulee`. Vide : Gemini si une clé est présente | vide |
 | `GEMINI_DELAI_MS` | Pause entre deux appels pendant l'évaluation (niveau gratuit) | `4000` |
 | `CACHE_IA` | Garder les réponses de Gemini dans `Projet/cache-ia/` (`non` pour désactiver) | `oui` |
+| `GEMINI_MODELE_SECOURS` | Modèle de secours (même clé) si le modèle principal reste surchargé (erreur 503, délai dépassé) ou si son quota du jour est épuisé. Vide : aucun | `gemini-3.5-flash-lite` |
 | `PORT` | Port du serveur | `3100` |
+| `COURRIEL_*`, `IMAP_*`, `SMTP_*` | Boîte réelle (facultatif) : un compte peut aussi être configuré ici plutôt que depuis l'écran d'accueil (section 6) | vide |
+| `MICROSOFT_CLIENT_ID` | Identifiant de l'application inscrite dans Microsoft Entra, pour Outlook.com et Microsoft 365 (section 6.3) | vide |
 
 **IA réelle ou simulée.** Le badge en haut à droite de l'application indique laquelle est utilisée : **« IA : Gemini »** ou **« IA simulée »**. L'IA simulée renvoie les réponses attendues des données fictives : elle permet de tester toute l'application sans clé, mais ne mesure pas Gemini.
+
+**Modèle de secours.** Si `gemini-3.1-flash-lite` est surchargé (3 essais en échec) ou n'a plus de quota, l'assistant passe automatiquement au modèle de secours, avec la même clé. Le nom complet de l'IA (survol du badge, page **Paramètres**) indique combien d'appels le secours a traités. L'évaluation (`npm run evaluer-ia`) n'utilise jamais le secours : elle mesure un seul modèle.
 
 **Le dossier `cache-ia`.** Chaque réponse de Gemini y est gardée : un courriel déjà analysé ne coûte plus aucune requête. Le niveau gratuit de Gemini limite le nombre de requêtes par jour; si le dossier `cache-ia` fourni est déposé dans `Projet`, la démo lit les 30 courriels avec les vraies réponses de Gemini déjà obtenues, sans consommer de quota.
 
@@ -129,6 +135,7 @@ Le fichier `Projet/.env` contient la configuration. Il n'est **jamais** envoyé 
 4. **Confirmer.** Sur la réunion « Point budget T4 », choisir le suivi **Automatique**, puis **Confirmer et envoyer l'invitation**. Sur « Bogue de facturation », garder **Manuel** et confirmer.
 5. **Faire répondre les participants.** Page **Démo : réponses** : envoyer la réponse de Mathieu à « Point budget T4 » (un refus) et sa réponse à « Bogue de facturation » (une demande de déplacement).
 6. **Observer.** « Point budget T4 » a été replanifiée seule (voir son historique dans **Réunions**). « Bogue de facturation » apparaît dans **À traiter**, section « Réponses à régler » : choisir **Laisser l'assistant replanifier** ou la date suggérée.
+   Puis envoyer la réponse de Sarah à « Point budget T4 » (en formation toute la journée mercredi) : la réunion est replanifiée hors du mercredi, et le détail de la réunion affiche « Moments à éviter ».
 7. **Vérifier.** Page **Calendrier** : les réunions confirmées (en bleu) et les propositions (en pointillé). Page **Boîte de réception** : ce que l'assistant a fait de chaque courriel, et les invitations envoyées.
 8. **Configurer.** Page **Paramètres** : changer les préférences d'une personne (heure du dîner, hors des heures de bureau, plage de recherche). Elles s'appliquent aux propositions suivantes, par exemple à la prochaine replanification. « Recommencer la démo » remet aussi les préférences à leur état initial.
 
@@ -136,25 +143,101 @@ Avec Gemini, chaque réponse de participant envoyée à l'étape 5 utilise une r
 
 ---
 
-## 6. Les pages de l'application
+## 6. Boîte réelle : utiliser son propre courriel
+
+En plus de la démo, l'assistant peut travailler sur une **vraie boîte de courriel** : il la lit, envoie les invitations depuis elle et suit les réponses. Chaque invitation peut contenir un fichier de calendrier (`.ics`) : Gmail, Outlook ou Apple Calendar l'ajoutent alors à l'agenda du participant, avec les boutons Oui / Non. L'assistant reconnaît ces réponses comme les réponses écrites.
+
+Il faut Gemini (une clé dans `.env`) : l'IA simulée ne connaît que les courriels fictifs. **Le texte des courriels reçus est envoyé à Gemini** : avec le niveau gratuit, Google peut s'en servir pour améliorer ses modèles. Utiliser un compte réservé aux essais et des messages de test, jamais une boîte qui contient des données réelles.
+
+**Aucune invitation n'est envoyée sans votre accord.** Avant chaque envoi (confirmation, déplacement, passage en suivi automatique), l'application affiche les destinataires et attend « Oui, envoyer ». Le serveur refuse lui-même tout envoi qui n'a pas cet accord, et l'accord ne vaut que pour cette réunion et ces destinataires. Ensuite, seuls envoient sans redemander : le suivi automatique d'une réunion (mises à jour après un refus, 2 au plus), et l'option « Confirmer et envoyer les invitations sans attendre » (section 6.5), dont l'activation demande elle aussi votre accord.
+
+### 6.1 Configurer le compte depuis l'écran d'accueil
+
+Sur l'écran d'accueil, **Configurer mon compte courriel** (ou **Modifier le compte** s'il en existe déjà un), choisir le fournisseur, remplir les champs, puis **Tester et enregistrer**. L'application vérifie la lecture (IMAP) et l'envoi (SMTP) **sans rien envoyer**, puis enregistre le compte sur cet ordinateur, dans `Projet/donnees-locales/compte.json` (jamais envoyé sur GitHub). Le mot de passe n'est jamais réaffiché; pour le garder lors d'une modification, laisser le champ vide. **Retirer le compte** efface ce fichier.
+
+![Configuration du compte](Documentations/rapport-mi-parcours/figures/19-configuration-compte.png)
+
+| Fournisseur | Ce qu'il faut |
+|---|---|
+| **Gmail** | L'adresse et un **mot de passe d'application** (section 6.2). Les serveurs sont trouvés automatiquement |
+| **Outlook.com** (personnel) | Une connexion Microsoft (section 6.3) : Microsoft n'accepte plus de mot de passe pour IMAP et SMTP |
+| **Microsoft 365** (entreprise, école) | Une connexion Microsoft (section 6.3), et l'envoi SMTP authentifié permis par l'administrateur |
+| **Autre** | Adresse, mot de passe, serveurs et ports IMAP (993) et SMTP (465, ou 587 en STARTTLS) |
+
+Le compte peut aussi être défini dans `Projet/.env` (`COURRIEL_ADRESSE`, `COURRIEL_MOT_DE_PASSE`, et `IMAP_HOTE` et `SMTP_HOTE` hors Gmail); un compte enregistré depuis l'écran a priorité.
+
+### 6.2 Gmail : mot de passe d'application
+
+1. Se connecter au compte Gmail de test.
+2. **Compte Google**, **Sécurité** : activer la **validation en deux étapes**.
+3. Ouvrir https://myaccount.google.com/apppasswords, créer un mot de passe d'application (nom : « Assistant réunions »). Google affiche 16 lettres : les coller dans le champ **Mot de passe d'application**.
+
+Le mot de passe d'application ne sert qu'à cette application et se supprime à tout moment depuis la même page. Le mot de passe du compte n'est jamais utilisé.
+
+### 6.3 Outlook.com et Microsoft 365 : connexion Microsoft
+
+Microsoft exige une connexion OAuth pour lire et envoyer des courriels depuis une autre application. L'application utilise le flux « code d'appareil » : elle affiche un code, on l'entre sur https://microsoft.com/devicelogin, on se connecte avec le compte à utiliser et on accepte. Il faut une fois pour toutes l'**identifiant d'une application** inscrite dans Microsoft Entra :
+
+1. Ouvrir https://entra.microsoft.com (ou le portail Azure), **Applications**, **Inscriptions d'applications**, **Nouvelle inscription**.
+2. Nom : « Assistant réunions ». Types de comptes : **Comptes dans un annuaire organisationnel et comptes Microsoft personnels**. Aucune adresse de redirection. **S'inscrire**.
+3. **Authentification**, **Paramètres avancés** : **Autoriser les flux clients publics** = **Oui**. Enregistrer.
+4. **Autorisations d'API**, **Ajouter une autorisation**, **API utilisées par mon organisation**, **Office 365 Exchange Online**, **Autorisations déléguées** : cocher `IMAP.AccessAsUser.All` et `SMTP.Send`.
+5. Copier l'**ID d'application (client)** et le coller dans le champ **Identifiant d'application**, ou le mettre dans `Projet/.env` (`MICROSOFT_CLIENT_ID=...`) pour qu'il soit déjà rempli.
+
+Microsoft 365 (compte d'entreprise ou d'école) : l'administrateur peut devoir approuver l'application, et l'**envoi SMTP authentifié** doit être permis pour la boîte (centre d'administration Exchange, boîte aux lettres, applications de messagerie). Sans cela, la lecture fonctionne mais le test d'envoi échoue avec un message qui l'indique.
+
+### 6.4 Équipe et premier essai
+
+Seules les personnes de l'équipe peuvent être invitées. Après la connexion à la boîte : **Paramètres**, section **Équipe**, ajouter les membres (adresse, nom, rôle). Utiliser des adresses que vous consultez (par exemple votre adresse personnelle), car les invitations leur sont réellement envoyées après votre accord. Les occupations connues (moments où quelqu'un n'est pas libre) se saisissent dans `Projet/donnees-locales/equipe.json`, champ `evenements` : l'assistant ne lit pas les vrais calendriers, il évite ces moments et les réunions qu'il a lui-même créées.
+
+1. Sur l'écran d'accueil, **Se connecter à ma boîte**. La barre du haut affiche **Boîte réelle**.
+2. Depuis l'adresse d'un membre de l'équipe, écrire à la boîte, par exemple : « Peux-tu nous trouver un moment d'une heure mardi après-midi pour parler du budget? ».
+3. La boîte est vérifiée toutes les 60 secondes (ou bouton **Lire les nouveaux courriels**). La demande apparaît dans **À traiter**.
+4. **Confirmer et envoyer l'invitation** : une fenêtre affiche les destinataires; **Oui, envoyer** envoie l'invitation, **Annuler** n'envoie rien.
+5. L'invitation arrive chez le participant. Répondre au courriel (« Mardi je ne peux pas, plutôt mercredi matin ») ou utiliser les boutons Oui / Non du calendrier.
+6. La réponse apparaît dans **À traiter** (suivi manuel) ou la réunion est replanifiée seule (suivi automatique).
+
+![Accord avant l'envoi](Documentations/rapport-mi-parcours/figures/25-accord-envoi.png)
+
+Seuls les courriels reçus depuis la première connexion (et ceux des 2 derniers jours) sont lus. L'état (réunions, courriels lus, invitations) est gardé dans `Projet/donnees-locales/etat.json` et survit au redémarrage. Pour repartir à zéro, arrêter le serveur et supprimer `etat.json`. Commande de vérification, sans rien envoyer : `npm run tester-courriel` (dans `Projet`).
+
+### 6.5 Automatisation
+
+Chaque opération peut être faite par l'assistant seul. Les réglages sont dans **Paramètres**, section **Automatisation**, et sont gardés dans `donnees-locales/options.json` (en démo, ils repartent des valeurs par défaut à chaque démo). Le bandeau de la page **À traiter** rappelle les automatisations actives.
+
+| Option | Par défaut | Effet |
+|---|---|---|
+| Lire la boîte automatiquement | Activée (toutes les 60 s, réglable) | Vérifie les nouveaux courriels; n'envoie rien |
+| Régler seul les créneaux en double | Désactivée | La demande reçue en premier garde son créneau; les autres sont replacées |
+| Retenir la date suggérée quand il n'y a aucune place | Désactivée | La suggestion devient une proposition à confirmer |
+| Confirmer et envoyer les invitations sans attendre | Désactivée | Chaque proposition sans conflit est confirmée et **envoyée sans demander** (avertissement affiché) |
+| Joindre l'invitation de calendrier (.ics) | Activée | La réunion peut s'ajouter à l'agenda des participants |
+| Suivi des réponses proposé par défaut | Manuel | Automatique : après un refus, l'assistant replanifie seul (2 fois au plus) et envoie la mise à jour |
+
+Chaque opération faite automatiquement est notée dans l'historique de la réunion. En démo, toutes les options peuvent être essayées sans risque : aucun courriel réel n'est envoyé.
+
+---
+
+## 7. Les pages de l'application
 
 La navigation se fait par le menu de gauche (en haut sur un petit écran). Chaque page a sa propre adresse : le bouton **Précédent** du navigateur, le rechargement et les favoris fonctionnent partout.
 
-### 6.1 Connexion
+### 7.1 Connexion
 
 ![Écran de connexion](Documentations/rapport-mi-parcours/figures/01-connexion.png)
 
-Premier écran. On y connecte son service de courriel et de calendrier, ou on essaie la démo.
+Premier écran. On y configure et connecte son compte courriel, ou on essaie la démo.
 
-- **Google** (Gmail et Google Agenda) et **Microsoft** (Outlook et Microsoft 365) : prévus, marqués « Bientôt offert ». Ils demandent une inscription OAuth chez Google ou Microsoft, hors de la portée du cours.
+- **Votre compte courriel** : sans compte, le formulaire **Configurer mon compte courriel** (Gmail, Outlook.com, Microsoft 365 ou autre; section 6). Avec un compte : **Se connecter à ma boîte** ou **Modifier le compte**.
+- Rappel : aucune invitation n'est envoyée sans votre accord; les automatisations sont désactivées par défaut.
 - **Essayer la démo, sans compte** : charge la PME fictive et lance aussitôt la lecture de la boîte de réception de Camille Tremblay, la directrice.
 - **Installer l'application** : l'installe comme un logiciel (Chrome ou Edge).
 
-### 6.2 Barre du haut
+### 7.2 Barre du haut
 
-Nom de l'entreprise, badge **Mode démo**, badge de l'IA (**IA : Gemini** ou **IA simulée**), utilisateur connecté et bouton **Déconnexion**.
+Nom de l'entreprise, badge **Mode démo** ou **Boîte réelle**, badge de l'IA (**IA : Gemini** ou **IA simulée**), utilisateur connecté et bouton **Déconnexion**.
 
-### 6.3 À traiter
+### 7.3 À traiter
 
 ![Écran À traiter](Documentations/rapport-mi-parcours/figures/02-a-traiter.png)
 
@@ -172,13 +255,13 @@ La page principale : tout ce qui attend une décision. Le compteur rouge du menu
 
 - **Dates à vérifier.** Aucune place libre dans les dates demandées. L'assistant ne choisit rien seul : il suggère une date dans la plage de recherche de l'utilisateur, que celui-ci vérifie et confirme.
 
-### 6.4 Réunions
+### 7.4 Réunions
 
 ![Liste des réunions](Documentations/rapport-mi-parcours/figures/07-reunions.png)
 
 Les réunions gérées par l'assistant, filtrées par onglet : **Envoyées**, **En attente**, **Planifiées**, **Toutes**. Pour chacune : moment, nombre d'acceptations, mode de suivi et statut. Un clic ouvre le détail.
 
-### 6.5 Détail d'une réunion
+### 7.5 Détail d'une réunion
 
 ![Détail d'une réunion](Documentations/rapport-mi-parcours/figures/08-detail-reunion.png)
 
@@ -187,51 +270,54 @@ Les réunions gérées par l'assistant, filtrées par onglet : **Envoyées**, **
 - **Suivi** : changer le mode de suivi, ou **Déplacer la réunion** à un autre moment (une nouvelle invitation part et tous doivent accepter de nouveau).
 - **Historique** : chaque étape, de la détection du courriel à la planification.
 
-### 6.6 Calendrier
+### 7.6 Calendrier
 
 ![Calendrier de l'équipe](Documentations/rapport-mi-parcours/figures/09-calendrier.png)
 
 La semaine de travail de l'équipe. Les boutons de personnes choisissent les calendriers affichés. **En bleu** : les réunions planifiées par l'assistant (un clic ouvre le détail). **En pointillé** : les propositions pas encore confirmées. Les autres blocs sont les événements existants, dans la couleur de chaque personne. **Précédente** et **Suivante** changent de semaine.
 
-### 6.7 Boîte de réception
+### 7.7 Boîte de réception
 
 ![Boîte de réception](Documentations/rapport-mi-parcours/figures/10-boite-recus.png)
 
 - **Reçus** : les courriels de la boîte, avec ce que l'assistant en a fait : « Demande de réunion » (avec le lien vers la réunion), « Sans rapport », « Réponse à une invitation » ou « Pas encore lu ». Un clic affiche le texte complet.
 - **Envoyés par l'assistant** : les invitations et les mises à jour envoyées au nom de l'utilisateur, avec leur texte.
 
-### 6.8 Démo : réponses
+### 7.8 Démo : réponses
 
 ![Réponses des participants en mode démo](Documentations/rapport-mi-parcours/figures/14-demo-reponses.png)
 
-Offerte seulement en mode démo. Dans la vraie vie, les participants répondent par courriel; ici, on déclenche leurs 10 réponses fictives (acceptations, refus, demandes de déplacement) pour voir l'assistant réagir. Une réponse n'est possible qu'après la confirmation de la réunion concernée. **Recommencer la démo** remet tout à zéro.
+Offerte seulement en mode démo. Dans la vraie vie, les participants répondent par courriel; ici, on déclenche leurs 11 réponses fictives (acceptations, refus, demandes de déplacement) pour voir l'assistant réagir. Une réponse n'est possible qu'après la confirmation de la réunion concernée. **Recommencer la démo** remet tout à zéro.
 
-### 6.9 Paramètres
+### 7.9 Paramètres
 
 ![Paramètres](Documentations/rapport-mi-parcours/figures/12-parametres.png)
 
 - **Configuration par utilisateur** : pour chaque personne, accepter ou non les réunions sur l'heure du dîner (12 h à 13 h) et hors des heures de bureau, et la plage de recherche en jours. Un créneau doit respecter les préférences de tous les participants. Les changements s'appliquent aux propositions suivantes.
+- **Automatisation** : les opérations que l'assistant fait seul (section 6.5).
+- **Équipe** (boîte réelle) : ajouter ou retirer les personnes qui peuvent être invitées.
 - **Assistant** : IA utilisée, mode de connexion, installation de l'application, **Recommencer la démo**, **Se déconnecter**.
 
 ---
 
-## 7. Comment l'assistant décide
+## 8. Comment l'assistant décide
 
 ![Architecture](Documentations/rapport-mi-parcours/figures/20-architecture.png)
 
 - **Gemini lit, le code décide.** Gemini détecte les demandes de réunion et en extrait le sujet, les participants, la durée et les dates (sortie JSON imposée par un schéma). Il interprète aussi les réponses des participants. Tout le reste est du code ordinaire, vérifiable et testé.
 - **Validation.** Rien de ce que retourne Gemini n'est utilisé sans contrôle : adresses inconnues retirées, durée ou dates illisibles ignorées, participants obligatoires ajoutés. Chaque correction est affichée sur la carte.
 - **Créneau.** Premier moment libre pour tous les participants, par pas de 15 minutes, du lundi au vendredi, de 9 h à 17 h, en respectant les préférences de chacun. Durée de 30 minutes si le courriel ne la précise pas; jamais avant la réception du courriel.
-- **Suivi des réponses.** En automatique, un refus ou une demande de déplacement entraîne une replanification (le moment proposé par le participant, puis les dates d'origine, puis la plage de recherche), 2 fois au plus. En manuel, l'utilisateur décide.
+- **Suivi des réponses.** En automatique, un refus ou une demande de déplacement entraîne une replanification (le moment proposé par le participant, puis le reste de la journée proposée, puis les dates d'origine, puis la plage de recherche, jamais avant le début des dates demandées), 2 fois au plus. En manuel, l'utilisateur décide.
+- **Moments à éviter.** Si un participant dit quand il n'est pas libre (« je suis en formation toute la journée mercredi »), Gemini extrait cette période et l'assistant ne place plus la réunion à ce moment-là. Les moments à éviter sont affichés dans le détail de la réunion.
 - **L'utilisateur garde le dernier mot.** Aucune invitation ne part sans sa confirmation.
 
 Le cycle de vie complet d'une réunion et l'API sont décrits dans [Documentations/architecture.md](Documentations/architecture.md).
 
-**Résultats de l'évaluation de Gemini** (`gemini-3.1-flash-lite`, prompts v1, 19 octobre 2026) sur les 30 courriels et les 10 réponses : détection des demandes 100 %, champs extraits 98,8 %, réponses interprétées 100 %, temps moyen 5,1 s par appel. Détails dans [Projet/resultats](Projet/resultats) et le [journal de bord](Documentations/journal-de-bord.md).
+**Résultats de l'évaluation de Gemini** (`gemini-3.1-flash-lite`, prompts v2, 28 novembre 2026, sans cache) sur les 30 courriels et les 11 réponses : détection des demandes 93,3 % (28/30), champs extraits 88,8 % (71/80), réponses interprétées 100 % (11/11), moments à éviter trouvés 2/2 et aucun inventé, temps moyen 5,0 s par appel. Les 2 courriels manqués sont 2 appels restés sans réponse en 90 secondes (comptés comme des erreurs); sur les 39 appels qui ont répondu, la détection est de 28/28 et les champs de 71/72. À la mi-parcours (prompts v1, 19 octobre 2026) : 100 %, 98,8 % et 100 %. Détails dans [Projet/resultats](Projet/resultats) et le [journal de bord](Documentations/journal-de-bord.md).
 
 ---
 
-## 8. Commandes utiles
+## 9. Commandes utiles
 
 Dans le dossier `Projet` :
 
@@ -240,7 +326,10 @@ Dans le dossier `Projet` :
 | `npm run demarrer` | Construit le tableau de bord et démarre le serveur (ouvre le navigateur) |
 | `npm run serveur` | Démarre le serveur seulement |
 | `npm run tester-gemini` | Vérifie la clé et le modèle Gemini (1 requête) |
-| `npm run evaluer-ia` | Mesure Gemini sur les 30 courriels et les 10 réponses; résultats dans `resultats/` |
+| `npm run tester-courriel` | Vérifie la boîte réelle (connexion IMAP et SMTP, équipe), sans rien envoyer |
+| `npm run tester-automatisation` | Tests sans réseau : connexion Microsoft (faux serveur), options d'automatisation, envoi en panne |
+| `npm run tester-boite-reelle` | Test de bout en bout sur une boîte jetable Ethereal (aucun courriel livré) : compte, lecture, accord d'envoi, options. Internet et clé Gemini nécessaires |
+| `npm run evaluer-ia` | Mesure Gemini sur les 30 courriels et les 11 réponses (temps de réponse et temps d'attente séparés); résultats dans `resultats/` |
 | `npm run simuler` | Scénario complet en console avec l'IA simulée, avec vérifications |
 | `npm run verifier-donnees` | Vérifie la cohérence des données fictives |
 | `npm run tester-creneaux` | Teste la recherche de créneaux seule |
@@ -249,7 +338,7 @@ Dans le dossier `Projet` :
 
 ---
 
-## 9. Dépannage
+## 10. Dépannage
 
 | Problème | Solution |
 |---|---|
@@ -260,11 +349,17 @@ Dans le dossier `Projet` :
 | « Quota gratuit de Gemini épuisé » | Le niveau gratuit limite les requêtes par jour. Attendre l'heure indiquée, déposer le dossier `cache-ia` fourni dans `Projet`, ou mettre `IA_MODE=simulee` dans `.env` |
 | « Gemini a refusé la requête (code 404) » | Le modèle n'est plus offert : lancer `npm run tester-gemini` dans `Projet` pour voir les modèles disponibles, puis changer `GEMINI_MODELE` |
 | La page reste blanche | Vérifier que la fenêtre du serveur est ouverte, puis recharger la page (Ctrl+F5) |
+| Boîte réelle : « Connexion IMAP refusée » (Gmail) | Utiliser un mot de passe d'application, pas le mot de passe du compte; vérifier que la validation en deux étapes est active (section 6.2) |
+| Boîte réelle : bouton « Se connecter à ma boîte » grisé | Il faut une clé Gemini dans `Projet/.env` (l'IA simulée ne connaît que la démo) |
+| Microsoft : « Autoriser les flux clients publics » dans le message | Dans Entra, Authentification, Paramètres avancés : mettre l'option à Oui (section 6.3) |
+| Microsoft 365 : la lecture fonctionne mais l'envoi SMTP est refusé | L'administrateur doit permettre l'envoi SMTP authentifié pour la boîte (section 6.3) |
+| Boîte réelle : un participant n'est pas invité | Il doit figurer dans l'équipe (Paramètres, « Équipe »), avec l'adresse exacte |
+| « Gemini a refusé la requête (code 503) » | Surcharge temporaire chez Google : le modèle de secours prend le relais (`GEMINI_MODELE_SECOURS`). Sinon, réessayer plus tard |
 | Revenir à l'état de départ de la démo | Page **Paramètres** ou **Démo : réponses**, bouton **Recommencer la démo**. Arrêter le serveur a le même effet |
 
 ---
 
-## 10. Organisation du dépôt
+## 11. Organisation du dépôt
 
 ```
 startup.cmd / startup.ps1     Vérification, installation et démarrage (Windows)
@@ -272,26 +367,37 @@ Documentations/
   Travail1-plan-de-projet.tex Plan de projet (Travail 1)
   journal-de-bord.md          Décisions, problèmes et solutions, prompts, résultats de tests
   architecture.md             Architecture, cycle de vie d'une réunion, API
-  rapport-mi-parcours/        Rapport de mi-parcours et ses figures
+  rapport-mi-parcours/        Rapport de mi-parcours et ses figures (aussi utilisées par les documents finaux)
+  rapport-final/              Rapport final du projet
+  presentation-produit/       Présentation du produit final (rapport de remise)
+  mesure-gain-de-temps.md     Protocole de mesure du temps de planification manuelle
 Projet/
   src/                        Serveur (Node.js, TypeScript, Express)
     assistant.ts              Règles et cycle de vie des réunions
     creneaux.ts               Recherche de créneaux (code déterministe)
     prompts.ts                Prompts envoyés à Gemini
-    ia-gemini.ts              Appels à Gemini (cache, limites de requêtes)
+    ia-gemini.ts              Appels à Gemini (cache, limites de requêtes, modèle de secours)
     validation.ts             Contrôle des sorties de l'IA
-    connecteur-fictif.ts      Courriels et calendriers fictifs
-    serveur.ts                API REST et mode démo
+    connecteur-fictif.ts      Courriels et calendriers fictifs (mode démo)
+    connecteur-courriel.ts    Boîte réelle : IMAP, SMTP et invitations .ics
+    compte.ts                 Compte courriel (écran d'accueil) et connexion Microsoft (OAuth)
+    options.ts                Options d'automatisation
+    serveur.ts                API REST, mode démo et boîte réelle
   web/                        Tableau de bord (React, TypeScript), construit dans public/
   donnees/                    Données fictives : boîte de réception, calendriers, réponses
   resultats/                  Résultats des évaluations de Gemini
+  donnees-locales/            Boîte réelle : compte, équipe, options et état (créé au besoin, jamais envoyé sur GitHub)
 ```
 
 ---
 
-## 11. Limites connues
+## 12. Limites connues
 
-- Les connecteurs Google et Microsoft ne sont pas réalisés : seul le mode démo fonctionne.
-- Les réunions sont gardées en mémoire : arrêter le serveur remet la démo à zéro.
-- Un refus n'exclut que le créneau refusé; si le moment proposé par un participant est complet, le suivi automatique revient aux dates d'origine.
+- Les connecteurs Google et Microsoft (OAuth, avec les vrais calendriers) ne sont pas réalisés. La boîte réelle passe par IMAP et SMTP : elle lit et envoie de vrais courriels, mais les occupations de l'équipe sont saisies dans `equipe.json` au lieu d'être lues dans les calendriers.
+- En mode démo, les réunions sont gardées en mémoire : arrêter le serveur remet la démo à zéro. En mode boîte réelle, l'état est gardé dans `donnees-locales/etat.json`.
+- Boîte réelle : une seule boîte et un seul fuseau horaire; une réponse est rattachée à son invitation par l'en-tête de réponse du courriel ou par le fichier de calendrier.
+- Outlook.com et Microsoft 365 demandent une application inscrite dans Microsoft Entra (section 6.3); cette connexion a été testée contre un faux serveur Microsoft, pas avec un vrai compte Microsoft.
+- Le compte (mot de passe d'application ou jeton Microsoft) est gardé en clair dans `donnees-locales/compte.json`, sur cet ordinateur seulement, comme la clé Gemini dans `.env`.
+- Un refus sans précision (« ce moment-là ne me convient pas ») n'exclut que le créneau refusé. Une seule période à éviter est extraite par réponse.
+- L'utilisateur qui choisit lui-même un créneau peut passer outre un moment à éviter : l'assistant ne vérifie alors que les calendriers.
 - Une seule session à la fois : l'application est pensée pour un poste local.

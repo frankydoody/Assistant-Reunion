@@ -1,0 +1,1251 @@
+{
+  "date": "2026-11-25T17:59:59.234Z",
+  "ia": "gemini (gemini-3.1-flash-lite)",
+  "prompts": "v2",
+  "resume": {
+    "detection": "43.3 %",
+    "champs": "35.0 %",
+    "champsDetail": {
+      "sujet": "35.0 %",
+      "participants": "35.0 %",
+      "duree": "35.0 %",
+      "dates": "35.0 %"
+    },
+    "reponses": "27.3 %",
+    "indisponibles": "27.3 %",
+    "tempsMoyenMs": 50961,
+    "tempsMaxMs": 119011,
+    "tempsReponseMoyenMs": 46086,
+    "tempsReponseMaxMs": 113011,
+    "appelsMesures": 16,
+    "appelsAvecAttente": [
+      {
+        "id": "M05",
+        "totalMs": 40994,
+        "attenteMs": 14000,
+        "essais": 4
+      },
+      {
+        "id": "M07",
+        "totalMs": 14756,
+        "attenteMs": 6000,
+        "essais": 3
+      },
+      {
+        "id": "N06",
+        "totalMs": 105690,
+        "attenteMs": 14000,
+        "essais": 4
+      },
+      {
+        "id": "N07",
+        "totalMs": 53665,
+        "attenteMs": 6000,
+        "essais": 3
+      },
+      {
+        "id": "N08",
+        "totalMs": 31947,
+        "attenteMs": 6000,
+        "essais": 3
+      },
+      {
+        "id": "M17",
+        "totalMs": 49878,
+        "attenteMs": 6000,
+        "essais": 3
+      },
+      {
+        "id": "N10",
+        "totalMs": 80310,
+        "attenteMs": 14000,
+        "essais": 4
+      },
+      {
+        "id": "M18",
+        "totalMs": 82037,
+        "attenteMs": 2000,
+        "essais": 2
+      },
+      {
+        "id": "M19",
+        "totalMs": 47603,
+        "attenteMs": 2000,
+        "essais": 2
+      },
+      {
+        "id": "R03",
+        "totalMs": 45841,
+        "attenteMs": 2000,
+        "essais": 2
+      },
+      {
+        "id": "R04",
+        "totalMs": 119011,
+        "attenteMs": 6000,
+        "essais": 3
+      }
+    ],
+    "appelsAuDessusDe30s": 12,
+    "appelsAuDessusDe30sSansAttente": 10,
+    "appelsDepuisCache": 0,
+    "complete": true
+  },
+  "courriels": [
+    {
+      "id": "M01",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Révision de la soumission Dubois",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "olivier.gagnon@atelierboreal.example",
+          "sarah.bouchard@atelierboreal.example"
+        ],
+        "dureeMinutes": 30,
+        "fenetre": {
+          "debut": "2026-10-19T09:00",
+          "fin": "2026-10-23T17:00"
+        }
+      },
+      "obtenu": null,
+      "avertissements": [],
+      "erreur": "Gemini a refusé la requête (code 503) : This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "ms": 37040,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "detection": false,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "M02",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Point budget T4",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "sarah.bouchard@atelierboreal.example",
+          "mathieu.lavoie@atelierboreal.example"
+        ],
+        "dureeMinutes": 60,
+        "fenetre": {
+          "debut": "2026-10-20T09:00",
+          "fin": "2026-10-21T17:00"
+        }
+      },
+      "obtenu": null,
+      "avertissements": [],
+      "erreur": "Gemini n'a pas répondu en 90 secondes.",
+      "ms": 92626,
+      "attenteMs": 2000,
+      "essais": 2,
+      "cache": false,
+      "detection": false,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "N01",
+      "attendu": {
+        "estReunion": false
+      },
+      "obtenu": null,
+      "avertissements": [],
+      "erreur": "Gemini a refusé la requête (code 503) : This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "ms": 34753,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "detection": false,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "M03",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Accueil du nouveau stagiaire",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "olivier.gagnon@atelierboreal.example",
+          "sarah.bouchard@atelierboreal.example",
+          "mathieu.lavoie@atelierboreal.example",
+          "lea.fortin@atelierboreal.example"
+        ],
+        "dureeMinutes": 45,
+        "fenetre": {
+          "debut": "2026-10-19T09:00",
+          "fin": "2026-10-23T17:00"
+        }
+      },
+      "obtenu": null,
+      "avertissements": [],
+      "erreur": "Gemini a refusé la requête (code 503) : This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "ms": 38895,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "detection": false,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "M04",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Bogue de facturation",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "mathieu.lavoie@atelierboreal.example"
+        ],
+        "dureeMinutes": 15,
+        "fenetre": {
+          "debut": "2026-10-20T09:00",
+          "fin": "2026-10-20T17:00"
+        }
+      },
+      "obtenu": null,
+      "avertissements": [],
+      "erreur": "Gemini a refusé la requête (code 503) : This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "ms": 35364,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "detection": false,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "N02",
+      "attendu": {
+        "estReunion": false
+      },
+      "obtenu": null,
+      "avertissements": [],
+      "erreur": "Gemini a refusé la requête (code 503) : This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "ms": 56507,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "detection": false,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "M05",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Planification du déménagement des serveurs",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "olivier.gagnon@atelierboreal.example",
+          "mathieu.lavoie@atelierboreal.example",
+          "lea.fortin@atelierboreal.example"
+        ],
+        "dureeMinutes": 120,
+        "fenetre": {
+          "debut": "2026-10-26T09:00",
+          "fin": "2026-10-30T17:00"
+        }
+      },
+      "obtenu": {
+        "estReunion": true,
+        "sujet": "Planification du déménagement des serveurs",
+        "participants": [
+          "olivier.gagnon@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example",
+          "mathieu.lavoie@atelierboreal.example",
+          "lea.fortin@atelierboreal.example"
+        ],
+        "dureeMinutes": 120,
+        "fenetre": {
+          "debut": "2026-10-26T09:00",
+          "fin": "2026-10-30T17:00"
+        }
+      },
+      "avertissements": [],
+      "erreur": null,
+      "ms": 40994,
+      "attenteMs": 14000,
+      "essais": 4,
+      "cache": false,
+      "detection": true,
+      "champs": {
+        "sujet": true,
+        "participants": true,
+        "duree": true,
+        "dates": true
+      }
+    },
+    {
+      "id": "N03",
+      "attendu": {
+        "estReunion": false
+      },
+      "obtenu": {
+        "estReunion": false,
+        "sujet": null,
+        "participants": [],
+        "dureeMinutes": null,
+        "fenetre": null
+      },
+      "avertissements": [],
+      "erreur": null,
+      "ms": 17402,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
+      "detection": true,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "M06",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Rétroaction du client Lemay",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "sarah.bouchard@atelierboreal.example",
+          "olivier.gagnon@atelierboreal.example"
+        ],
+        "dureeMinutes": null,
+        "fenetre": {
+          "debut": "2026-10-22T12:00",
+          "fin": "2026-10-22T17:00"
+        }
+      },
+      "obtenu": null,
+      "avertissements": [],
+      "erreur": "Gemini a refusé la requête (code 503) : This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "ms": 48083,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "detection": false,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "N04",
+      "attendu": {
+        "estReunion": false
+      },
+      "obtenu": null,
+      "avertissements": [],
+      "erreur": "Gemini a refusé la requête (code 503) : This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "ms": 49676,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "detection": false,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "M07",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Formation sur l'outil de suivi",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "olivier.gagnon@atelierboreal.example",
+          "sarah.bouchard@atelierboreal.example",
+          "mathieu.lavoie@atelierboreal.example",
+          "lea.fortin@atelierboreal.example"
+        ],
+        "dureeMinutes": 90,
+        "fenetre": {
+          "debut": "2026-10-26T09:00",
+          "fin": "2026-10-27T17:00"
+        }
+      },
+      "obtenu": {
+        "estReunion": true,
+        "sujet": "Formation sur l'outil de suivi",
+        "participants": [
+          "lea.fortin@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example",
+          "olivier.gagnon@atelierboreal.example",
+          "sarah.bouchard@atelierboreal.example",
+          "mathieu.lavoie@atelierboreal.example"
+        ],
+        "dureeMinutes": 90,
+        "fenetre": {
+          "debut": "2026-10-26T09:00",
+          "fin": "2026-10-27T17:00"
+        }
+      },
+      "avertissements": [],
+      "erreur": null,
+      "ms": 14756,
+      "attenteMs": 6000,
+      "essais": 3,
+      "cache": false,
+      "detection": true,
+      "champs": {
+        "sujet": true,
+        "participants": true,
+        "duree": true,
+        "dates": true
+      }
+    },
+    {
+      "id": "M08",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Revue de code du module de rapports",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "mathieu.lavoie@atelierboreal.example",
+          "lea.fortin@atelierboreal.example"
+        ],
+        "dureeMinutes": 30,
+        "fenetre": {
+          "debut": "2026-10-21T09:00",
+          "fin": "2026-10-21T17:00"
+        }
+      },
+      "obtenu": null,
+      "avertissements": [],
+      "erreur": "Gemini a refusé la requête (code 503) : This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "ms": 47078,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "detection": false,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "M09",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Dossier Paquette",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "olivier.gagnon@atelierboreal.example",
+          "sarah.bouchard@atelierboreal.example"
+        ],
+        "dureeMinutes": 30,
+        "fenetre": {
+          "debut": "2026-10-20T09:00",
+          "fin": "2026-10-22T17:00"
+        }
+      },
+      "obtenu": null,
+      "avertissements": [],
+      "erreur": "Gemini n'a pas répondu en 90 secondes.",
+      "ms": 128356,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "detection": false,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "N05",
+      "attendu": {
+        "estReunion": false
+      },
+      "obtenu": null,
+      "avertissements": [],
+      "erreur": "Gemini a refusé la requête (code 503) : This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "ms": 33219,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "detection": false,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "M10",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Préparation du salon des PME",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "sarah.bouchard@atelierboreal.example",
+          "lea.fortin@atelierboreal.example"
+        ],
+        "dureeMinutes": 60,
+        "fenetre": {
+          "debut": "2026-10-20T09:00",
+          "fin": "2026-10-23T17:00"
+        }
+      },
+      "obtenu": null,
+      "avertissements": [],
+      "erreur": "Gemini a refusé la requête (code 503) : This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "ms": 40139,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "detection": false,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "N06",
+      "attendu": {
+        "estReunion": false
+      },
+      "obtenu": {
+        "estReunion": false,
+        "sujet": null,
+        "participants": [],
+        "dureeMinutes": null,
+        "fenetre": null
+      },
+      "avertissements": [],
+      "erreur": null,
+      "ms": 105690,
+      "attenteMs": 14000,
+      "essais": 4,
+      "cache": false,
+      "detection": true,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "M11",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Préparation de l'entrevue avec une candidate",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "lea.fortin@atelierboreal.example",
+          "olivier.gagnon@atelierboreal.example"
+        ],
+        "dureeMinutes": 45,
+        "fenetre": {
+          "debut": "2026-10-21T09:00",
+          "fin": "2026-10-22T17:00"
+        }
+      },
+      "obtenu": null,
+      "avertissements": [],
+      "erreur": "Gemini n'a pas répondu en 90 secondes.",
+      "ms": 90011,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
+      "detection": false,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "N07",
+      "attendu": {
+        "estReunion": false
+      },
+      "obtenu": {
+        "estReunion": false,
+        "sujet": null,
+        "participants": [],
+        "dureeMinutes": null,
+        "fenetre": null
+      },
+      "avertissements": [],
+      "erreur": null,
+      "ms": 53665,
+      "attenteMs": 6000,
+      "essais": 3,
+      "cache": false,
+      "detection": true,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "M12",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Migration des courriels",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "olivier.gagnon@atelierboreal.example",
+          "sarah.bouchard@atelierboreal.example",
+          "mathieu.lavoie@atelierboreal.example",
+          "lea.fortin@atelierboreal.example"
+        ],
+        "dureeMinutes": 60,
+        "fenetre": {
+          "debut": "2026-10-26T09:00",
+          "fin": "2026-10-27T17:00"
+        }
+      },
+      "obtenu": {
+        "estReunion": true,
+        "sujet": "Migration des courriels",
+        "participants": [
+          "mathieu.lavoie@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example",
+          "olivier.gagnon@atelierboreal.example",
+          "sarah.bouchard@atelierboreal.example",
+          "lea.fortin@atelierboreal.example"
+        ],
+        "dureeMinutes": 60,
+        "fenetre": {
+          "debut": "2026-10-26T09:00",
+          "fin": "2026-10-27T17:00"
+        }
+      },
+      "avertissements": [],
+      "erreur": null,
+      "ms": 22629,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
+      "detection": true,
+      "champs": {
+        "sujet": true,
+        "participants": true,
+        "duree": true,
+        "dates": true
+      }
+    },
+    {
+      "id": "M13",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Suivi du projet Gagné",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "olivier.gagnon@atelierboreal.example"
+        ],
+        "dureeMinutes": null,
+        "fenetre": null
+      },
+      "obtenu": null,
+      "avertissements": [],
+      "erreur": "Gemini n'a pas répondu en 90 secondes.",
+      "ms": 110816,
+      "attenteMs": 14000,
+      "essais": 4,
+      "cache": false,
+      "detection": false,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "N08",
+      "attendu": {
+        "estReunion": false
+      },
+      "obtenu": {
+        "estReunion": false,
+        "sujet": null,
+        "participants": [],
+        "dureeMinutes": null,
+        "fenetre": null
+      },
+      "avertissements": [],
+      "erreur": null,
+      "ms": 31947,
+      "attenteMs": 6000,
+      "essais": 3,
+      "cache": false,
+      "detection": true,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "M14",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Soumission Tremblay inc.",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "sarah.bouchard@atelierboreal.example",
+          "mathieu.lavoie@atelierboreal.example"
+        ],
+        "dureeMinutes": 30,
+        "fenetre": {
+          "debut": "2026-10-20T09:00",
+          "fin": "2026-10-22T17:00"
+        }
+      },
+      "obtenu": {
+        "estReunion": true,
+        "sujet": "Soumission Tremblay inc.",
+        "participants": [
+          "sarah.bouchard@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example",
+          "mathieu.lavoie@atelierboreal.example"
+        ],
+        "dureeMinutes": 30,
+        "fenetre": {
+          "debut": "2026-10-20T16:10",
+          "fin": "2026-10-22T17:00"
+        }
+      },
+      "avertissements": [],
+      "erreur": null,
+      "ms": 32232,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
+      "detection": true,
+      "champs": {
+        "sujet": true,
+        "participants": true,
+        "duree": true,
+        "dates": true
+      }
+    },
+    {
+      "id": "N09",
+      "attendu": {
+        "estReunion": false
+      },
+      "obtenu": {
+        "estReunion": false,
+        "sujet": null,
+        "participants": [],
+        "dureeMinutes": null,
+        "fenetre": null
+      },
+      "avertissements": [],
+      "erreur": null,
+      "ms": 19773,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
+      "detection": true,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "M15",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Bilan mensuel",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "lea.fortin@atelierboreal.example"
+        ],
+        "dureeMinutes": 60,
+        "fenetre": {
+          "debut": "2026-10-22T09:00",
+          "fin": "2026-10-22T17:00"
+        }
+      },
+      "obtenu": null,
+      "avertissements": [],
+      "erreur": "Gemini a refusé la requête (code 503) : This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "ms": 54572,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "detection": false,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "M16",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Démo du prototype",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "olivier.gagnon@atelierboreal.example",
+          "sarah.bouchard@atelierboreal.example",
+          "mathieu.lavoie@atelierboreal.example",
+          "lea.fortin@atelierboreal.example"
+        ],
+        "dureeMinutes": 20,
+        "fenetre": {
+          "debut": "2026-10-22T09:00",
+          "fin": "2026-10-23T17:00"
+        }
+      },
+      "obtenu": null,
+      "avertissements": [],
+      "erreur": "Gemini a refusé la requête (code 503) : This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "ms": 70685,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "detection": false,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "M17",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Panne chez le client Roy",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "olivier.gagnon@atelierboreal.example",
+          "mathieu.lavoie@atelierboreal.example"
+        ],
+        "dureeMinutes": 30,
+        "fenetre": {
+          "debut": "2026-10-21T09:00",
+          "fin": "2026-10-21T17:00"
+        }
+      },
+      "obtenu": {
+        "estReunion": true,
+        "sujet": "Panne système client Roy",
+        "participants": [
+          "olivier.gagnon@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example",
+          "mathieu.lavoie@atelierboreal.example"
+        ],
+        "dureeMinutes": 30,
+        "fenetre": {
+          "debut": "2026-10-21T10:05",
+          "fin": "2026-10-21T17:00"
+        }
+      },
+      "avertissements": [],
+      "erreur": null,
+      "ms": 49878,
+      "attenteMs": 6000,
+      "essais": 3,
+      "cache": false,
+      "detection": true,
+      "champs": {
+        "sujet": true,
+        "participants": true,
+        "duree": true,
+        "dates": true
+      }
+    },
+    {
+      "id": "N10",
+      "attendu": {
+        "estReunion": false
+      },
+      "obtenu": {
+        "estReunion": false,
+        "sujet": null,
+        "participants": [],
+        "dureeMinutes": null,
+        "fenetre": null
+      },
+      "avertissements": [],
+      "erreur": null,
+      "ms": 80310,
+      "attenteMs": 14000,
+      "essais": 4,
+      "cache": false,
+      "detection": true,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    },
+    {
+      "id": "M18",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Planification des vacances des Fêtes",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "olivier.gagnon@atelierboreal.example",
+          "sarah.bouchard@atelierboreal.example",
+          "mathieu.lavoie@atelierboreal.example",
+          "lea.fortin@atelierboreal.example"
+        ],
+        "dureeMinutes": 30,
+        "fenetre": {
+          "debut": "2026-10-26T09:00",
+          "fin": "2026-10-30T17:00"
+        }
+      },
+      "obtenu": {
+        "estReunion": true,
+        "sujet": "Planification des vacances des Fêtes",
+        "participants": [
+          "sarah.bouchard@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example",
+          "olivier.gagnon@atelierboreal.example",
+          "mathieu.lavoie@atelierboreal.example",
+          "lea.fortin@atelierboreal.example"
+        ],
+        "dureeMinutes": 30,
+        "fenetre": {
+          "debut": "2026-10-26T09:00",
+          "fin": "2026-10-30T17:00"
+        }
+      },
+      "avertissements": [],
+      "erreur": null,
+      "ms": 82037,
+      "attenteMs": 2000,
+      "essais": 2,
+      "cache": false,
+      "detection": true,
+      "champs": {
+        "sujet": true,
+        "participants": true,
+        "duree": true,
+        "dates": true
+      }
+    },
+    {
+      "id": "M19",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Nouveau processus d'embauche",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "olivier.gagnon@atelierboreal.example",
+          "sarah.bouchard@atelierboreal.example",
+          "mathieu.lavoie@atelierboreal.example",
+          "lea.fortin@atelierboreal.example"
+        ],
+        "dureeMinutes": null,
+        "fenetre": null
+      },
+      "obtenu": {
+        "estReunion": true,
+        "sujet": "Nouveau processus d'embauche",
+        "participants": [
+          "lea.fortin@atelierboreal.example",
+          "camille.tremblay@atelierboreal.example",
+          "olivier.gagnon@atelierboreal.example",
+          "sarah.bouchard@atelierboreal.example",
+          "mathieu.lavoie@atelierboreal.example"
+        ],
+        "dureeMinutes": null,
+        "fenetre": null
+      },
+      "avertissements": [],
+      "erreur": null,
+      "ms": 47603,
+      "attenteMs": 2000,
+      "essais": 2,
+      "cache": false,
+      "detection": true,
+      "champs": {
+        "sujet": true,
+        "participants": true,
+        "duree": true,
+        "dates": true
+      }
+    },
+    {
+      "id": "M20",
+      "attendu": {
+        "estReunion": true,
+        "sujet": "Mentorat",
+        "participants": [
+          "camille.tremblay@atelierboreal.example",
+          "mathieu.lavoie@atelierboreal.example"
+        ],
+        "dureeMinutes": 45,
+        "fenetre": {
+          "debut": "2026-10-26T09:00",
+          "fin": "2026-10-26T17:00"
+        }
+      },
+      "obtenu": null,
+      "avertissements": [],
+      "erreur": "Gemini a refusé la requête (code 503) : This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "ms": 44062,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "detection": false,
+      "champs": {
+        "sujet": false,
+        "participants": false,
+        "duree": false,
+        "dates": false
+      }
+    }
+  ],
+  "reponses": [
+    {
+      "id": "R01",
+      "attendu": {
+        "type": "acceptation",
+        "fenetre": null
+      },
+      "obtenu": null,
+      "erreur": "Gemini n'a pas répondu en 90 secondes.",
+      "ms": 90004,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
+      "correct": false,
+      "indisponibleCorrect": false
+    },
+    {
+      "id": "R02",
+      "attendu": {
+        "type": "acceptation",
+        "fenetre": null
+      },
+      "obtenu": {
+        "type": "acceptation",
+        "fenetre": null,
+        "indisponible": null
+      },
+      "erreur": null,
+      "ms": 51605,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
+      "correct": true,
+      "indisponibleCorrect": true
+    },
+    {
+      "id": "R03",
+      "attendu": {
+        "type": "refus",
+        "fenetre": null
+      },
+      "obtenu": {
+        "type": "refus",
+        "fenetre": null,
+        "indisponible": null
+      },
+      "erreur": null,
+      "ms": 45841,
+      "attenteMs": 2000,
+      "essais": 2,
+      "cache": false,
+      "correct": true,
+      "indisponibleCorrect": true
+    },
+    {
+      "id": "R04",
+      "attendu": {
+        "type": "deplacement",
+        "fenetre": {
+          "debut": "2026-10-21T09:00",
+          "fin": "2026-10-21T12:00"
+        }
+      },
+      "obtenu": {
+        "type": "deplacement",
+        "fenetre": {
+          "debut": "2026-10-21T09:00",
+          "fin": "2026-10-21T12:00"
+        },
+        "indisponible": null
+      },
+      "erreur": null,
+      "ms": 119011,
+      "attenteMs": 6000,
+      "essais": 3,
+      "cache": false,
+      "correct": true,
+      "indisponibleCorrect": true
+    },
+    {
+      "id": "R05",
+      "attendu": {
+        "type": "acceptation",
+        "fenetre": null
+      },
+      "obtenu": null,
+      "erreur": "Gemini a refusé la requête (code 503) : This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "ms": 44343,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "correct": false,
+      "indisponibleCorrect": false
+    },
+    {
+      "id": "R06",
+      "attendu": {
+        "type": "deplacement",
+        "fenetre": {
+          "debut": "2026-10-22T12:00",
+          "fin": "2026-10-22T17:00"
+        },
+        "indisponible": {
+          "debut": "2026-10-21T09:00",
+          "fin": "2026-10-21T17:00"
+        }
+      },
+      "obtenu": null,
+      "erreur": "Gemini a refusé la requête (code 503) : This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "ms": 46423,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "correct": false,
+      "indisponibleCorrect": false
+    },
+    {
+      "id": "R07",
+      "attendu": {
+        "type": "acceptation",
+        "fenetre": null
+      },
+      "obtenu": null,
+      "erreur": "Gemini n'a pas répondu en 90 secondes.",
+      "ms": 90015,
+      "attenteMs": 0,
+      "essais": 1,
+      "cache": false,
+      "correct": false,
+      "indisponibleCorrect": false
+    },
+    {
+      "id": "R08",
+      "attendu": {
+        "type": "refus",
+        "fenetre": null
+      },
+      "obtenu": null,
+      "erreur": "Gemini a refusé la requête (code 503) : This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "ms": 52623,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "correct": false,
+      "indisponibleCorrect": false
+    },
+    {
+      "id": "R09",
+      "attendu": {
+        "type": "acceptation",
+        "fenetre": null
+      },
+      "obtenu": null,
+      "erreur": "Gemini a refusé la requête (code 503) : This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "ms": 32450,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "correct": false,
+      "indisponibleCorrect": false
+    },
+    {
+      "id": "R10",
+      "attendu": {
+        "type": "deplacement",
+        "fenetre": {
+          "debut": "2026-10-22T15:00",
+          "fin": "2026-10-22T17:00"
+        }
+      },
+      "obtenu": null,
+      "erreur": "Gemini a refusé la requête (code 503) : This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "ms": 41044,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "correct": false,
+      "indisponibleCorrect": false
+    },
+    {
+      "id": "R11",
+      "attendu": {
+        "type": "refus",
+        "fenetre": null,
+        "indisponible": {
+          "debut": "2026-10-21T09:00",
+          "fin": "2026-10-21T17:00"
+        }
+      },
+      "obtenu": null,
+      "erreur": "Gemini a refusé la requête (code 503) : This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "ms": 39707,
+      "attenteMs": 30000,
+      "essais": 5,
+      "cache": false,
+      "correct": false,
+      "indisponibleCorrect": false
+    }
+  ]
+}
