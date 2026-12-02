@@ -4,10 +4,11 @@
 //
 // Gmail et « autre » : IMAP et SMTP avec un mot de passe (Gmail : mot de passe
 // d'application). Outlook.com et Microsoft 365 : Microsoft n'accepte plus les
-// mots de passe pour IMAP et SMTP; la connexion se fait par OAuth (flux « code
-// d'appareil » : l'utilisateur entre un code sur le site de Microsoft), avec un
-// identifiant d'application inscrit dans Microsoft Entra.
+// mots de passe pour IMAP et SMTP; la connexion se fait par OAuth sur la page
+// de Microsoft (retour automatique vers l'application, ou code d'appareil en
+// solution de rechange), avec un identifiant d'application inscrit dans Microsoft Entra.
 
+import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { configCourriel, DOSSIER_LOCAL } from "./config";
@@ -113,7 +114,15 @@ export function compteDepuisFormulaire(brut: unknown, existant: Compte | null): 
     const jeton = connexion?.refreshToken ?? memeCompte?.microsoft?.refreshToken;
     const clientId = connexion?.clientId ?? memeCompte?.microsoft?.clientId;
     if (!jeton || !clientId) throw new ErreurMetier("Se connecter d'abord avec Microsoft (bouton « Se connecter avec Microsoft »).");
-    if (!adresse) adresse = connexion?.adresse ?? "";
+    // Le jeton vaut pour le compte choisi chez Microsoft : l'adresse doit être la sienne.
+    if (connexion?.adresse) {
+      if (adresse && adresse !== connexion.adresse) {
+        throw new ErreurMetier(
+          `Vous êtes connecté chez Microsoft avec ${connexion.adresse}, mais l'adresse entrée est ${adresse}. Corriger l'adresse ou se reconnecter avec le bon compte.`,
+        );
+      }
+      adresse = connexion.adresse;
+    }
     if (!ADRESSE_VALIDE.test(adresse)) throw new ErreurMetier("Adresse courriel invalide.");
     return {
       fournisseur,
@@ -142,18 +151,29 @@ export function compteDepuisFormulaire(brut: unknown, existant: Compte | null): 
 }
 
 // ---------------------------------------------------------------------------
-// Microsoft : connexion OAuth par code d'appareil (RFC 8628)
+// Microsoft : connexion OAuth par le navigateur (code d'autorisation avec PKCE,
+// RFC 7636) ou par code d'appareil (RFC 8628)
 
 const URL_CONNEXION = (process.env.MICROSOFT_URL_CONNEXION?.trim() || "https://login.microsoftonline.com").replace(/\/$/, "");
 // « common » : comptes personnels (Outlook.com) et comptes d'organisation (Microsoft 365).
 const LOCATAIRE = process.env.MICROSOFT_LOCATAIRE?.trim() || "common";
 const PORTEE = "offline_access openid email profile https://outlook.office.com/IMAP.AccessAsUser.All https://outlook.office.com/SMTP.Send";
 
+// Identifiant de l'application « Assistant réunions » inscrite une fois dans
+// Microsoft Entra (client public, sans secret, pour les deux méthodes) : ce
+// n'est pas un secret, il est donc fourni avec le projet pour que l'utilisateur
+// n'ait qu'à se connecter. MICROSOFT_CLIENT_ID (.env) le remplace au besoin.
+const CLIENT_ID_MICROSOFT_PROJET = "";
+
 export function clientIdMicrosoftParDefaut(): string | null {
-  return process.env.MICROSOFT_CLIENT_ID?.trim() || null;
+  return process.env.MICROSOFT_CLIENT_ID?.trim() || CLIENT_ID_MICROSOFT_PROJET || null;
 }
 
+// Deux méthodes : « navigateur » (code d'autorisation avec PKCE, RFC 7636 :
+// la page de Microsoft revient à l'application par http://localhost) et
+// « code » (code d'appareil, solution de rechange si l'onglet est bloqué).
 interface ConnexionMicrosoft {
+  methode: "navigateur" | "code";
   etat: "en_attente" | "reussie" | "echec";
   clientId: string;
   codeUtilisateur: string;
@@ -162,6 +182,10 @@ interface ConnexionMicrosoft {
   refreshToken?: string;
   adresse?: string;
   erreur?: string;
+  // méthode « navigateur »
+  jetonEtat?: string;
+  verificateur?: string;
+  redirection?: string;
 }
 let connexionMicrosoft: ConnexionMicrosoft | null = null;
 
@@ -185,6 +209,9 @@ function messageMicrosoft(r: Record<string, unknown>): string {
   if (/AADSTS7000218|AADSTS70002/.test(description)) {
     return `${description} Dans Microsoft Entra, activer « Autoriser les flux clients publics » pour l'application.`;
   }
+  if (/AADSTS50011/.test(description)) {
+    return `${description} Dans Microsoft Entra, ajouter la plateforme « Applications mobiles et de bureau » avec l'URI de redirection http://localhost/api/compte/microsoft/retour.`;
+  }
   if (/AADSTS700016|unauthorized_client/.test(description)) {
     return `${description} Vérifier l'identifiant d'application et que l'application accepte les comptes personnels et professionnels.`;
   }
@@ -203,10 +230,11 @@ function adresseDuJeton(idToken: unknown): string | undefined {
 }
 
 export async function demarrerConnexionMicrosoft(clientId: string) {
-  if (!/^[0-9a-f-]{36}$/i.test(clientId)) throw new ErreurMetier("Identifiant d'application invalide (format attendu : 00000000-0000-0000-0000-000000000000).");
+  verifierClientId(clientId);
   const r = await appelerMicrosoft("devicecode", { client_id: clientId, scope: PORTEE });
   if (!r.device_code) throw new ErreurMetier(`Microsoft a refusé la demande : ${messageMicrosoft(r)}`, 502);
   const connexion: ConnexionMicrosoft = {
+    methode: "code",
     etat: "en_attente",
     clientId,
     codeUtilisateur: String(r.user_code),
@@ -250,10 +278,89 @@ async function attendreConnexion(connexion: ConnexionMicrosoft, codeAppareil: st
   }
 }
 
+function verifierClientId(clientId: string): void {
+  if (!/^[0-9a-f-]{36}$/i.test(clientId)) throw new ErreurMetier("Identifiant d'application invalide (format attendu : 00000000-0000-0000-0000-000000000000).");
+}
+
+// Méthode « navigateur » : retourne l'adresse de la page de connexion de
+// Microsoft. Après la connexion, Microsoft redirige vers `redirection`
+// (route /api/compte/microsoft/retour), qui appelle terminerConnexionMicrosoft.
+export function demarrerConnexionNavigateur(clientId: string, redirection: string, adresse?: string) {
+  verifierClientId(clientId);
+  const verificateur = randomBytes(32).toString("base64url");
+  const jetonEtat = randomBytes(16).toString("hex");
+  const parametres = new URLSearchParams({
+    client_id: clientId,
+    response_type: "code",
+    redirect_uri: redirection,
+    response_mode: "query",
+    scope: PORTEE,
+    state: jetonEtat,
+    code_challenge: createHash("sha256").update(verificateur).digest("base64url"),
+    code_challenge_method: "S256",
+    prompt: "select_account",
+  });
+  // Adresse déjà entrée : proposée d'avance sur la page de Microsoft.
+  if (adresse && ADRESSE_VALIDE.test(adresse)) parametres.set("login_hint", adresse.trim().toLowerCase());
+  connexionMicrosoft = {
+    methode: "navigateur",
+    etat: "en_attente",
+    clientId,
+    codeUtilisateur: "",
+    adresseVerification: `${URL_CONNEXION}/${LOCATAIRE}/oauth2/v2.0/authorize?${parametres}`,
+    expireLe: Date.now() + 15 * 60_000,
+    jetonEtat,
+    verificateur,
+    redirection,
+  };
+  return etatConnexionMicrosoft();
+}
+
+// Retour de la page de Microsoft. Le jeton « state » doit correspondre à la
+// connexion en cours (sinon la réponse est ignorée : elle ne vient pas d'ici).
+export async function terminerConnexionMicrosoft(q: Record<string, unknown>): Promise<{ reussie: boolean; message: string }> {
+  const connexion = connexionMicrosoft;
+  if (!connexion || connexion.methode !== "navigateur" || connexion.etat !== "en_attente" || !connexion.jetonEtat || q.state !== connexion.jetonEtat) {
+    return { reussie: false, message: "Cette connexion n'est plus attendue. Recommencer depuis l'assistant." };
+  }
+  // Jeton « state » à usage unique, consommé avant l'échange : un second retour
+  // identique (onglet rechargé) est ignoré. Une connexion annulée ou remplacée
+  // pendant l'échange n'est plus modifiée.
+  connexion.jetonEtat = undefined;
+  const active = () => connexionMicrosoft === connexion;
+  const echouer = (erreur: string) => {
+    if (active()) Object.assign(connexion, { etat: "echec", erreur });
+    return { reussie: false, message: erreur };
+  };
+  if (Date.now() > connexion.expireLe) return echouer("La connexion a expiré : recommencer.");
+  if (typeof q.error === "string") return echouer(messageMicrosoft({ error: q.error, error_description: q.error_description }));
+  if (typeof q.code !== "string" || !q.code) return echouer("Réponse de Microsoft incomplète : recommencer.");
+  try {
+    const r = await appelerMicrosoft("token", {
+      grant_type: "authorization_code",
+      client_id: connexion.clientId,
+      code: q.code,
+      redirect_uri: connexion.redirection!,
+      code_verifier: connexion.verificateur!,
+      scope: PORTEE,
+    });
+    if (!r.refresh_token) return echouer(messageMicrosoft(r));
+    if (!active()) return { reussie: false, message: "Connexion annulée ou recommencée entre-temps : recommencer depuis l'assistant." };
+    Object.assign(connexion, { etat: "reussie", refreshToken: String(r.refresh_token), adresse: adresseDuJeton(r.id_token) });
+    if (r.access_token) memoriserJeton(String(r.refresh_token), String(r.access_token), Number(r.expires_in ?? 3600));
+    return { reussie: true, message: `Connecté à Microsoft${connexion.adresse ? ` : ${connexion.adresse}` : ""}.` };
+  } catch (e) {
+    return echouer((e as Error).message);
+  }
+}
+
 export function etatConnexionMicrosoft() {
   if (!connexionMicrosoft) return null;
-  const { etat, codeUtilisateur, adresseVerification, adresse, erreur } = connexionMicrosoft;
-  return { etat, codeUtilisateur, adresseVerification, adresse: adresse ?? null, erreur: erreur ?? null };
+  if (connexionMicrosoft.etat === "en_attente" && Date.now() > connexionMicrosoft.expireLe) {
+    Object.assign(connexionMicrosoft, { etat: "echec", erreur: "La connexion a expiré : recommencer." });
+  }
+  const { methode, etat, codeUtilisateur, adresseVerification, adresse, erreur } = connexionMicrosoft;
+  return { methode, etat, codeUtilisateur, adresseVerification, adresse: adresse ?? null, erreur: erreur ?? null };
 }
 
 export function annulerConnexionMicrosoft(): void {

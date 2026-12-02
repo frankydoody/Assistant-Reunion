@@ -2,6 +2,7 @@
 // d'automatisation (démo, IA simulée) et envoi en échec.
 // Commande : npm run tester-automatisation
 
+import { createHash } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -17,6 +18,7 @@ const verifier = (nom: string, cond: boolean, detail = "") => {
 
 // --- Faux serveur de connexion Microsoft --------------------------------------
 let appelsJeton = 0;
+let defiRecu = "";
 const charge = Buffer.from(JSON.stringify({ preferred_username: "Prof.Test@Outlook.com" })).toString("base64url");
 const faux = createServer((req, res) => {
   let corps = "";
@@ -30,6 +32,13 @@ const faux = createServer((req, res) => {
     } else if (p.get("grant_type")?.endsWith("device_code")) {
       appelsJeton++;
       res.end(JSON.stringify(appelsJeton < 3 ? { error: "authorization_pending" } : { refresh_token: "R1", access_token: "A1", expires_in: 3600, id_token: `x.${charge}.y` }));
+    } else if (p.get("grant_type") === "authorization_code") {
+      // PKCE : le vérificateur doit correspondre au défi envoyé à la page d'autorisation.
+      const defiOk = createHash("sha256").update(p.get("code_verifier") ?? "").digest("base64url") === defiRecu;
+      const redirectionOk = p.get("redirect_uri") === "http://localhost:3100/api/compte/microsoft/retour";
+      res.end(JSON.stringify(p.get("code") === "CODE-OK" && defiOk && redirectionOk
+        ? { refresh_token: "R3", access_token: "A3", expires_in: 3600, id_token: `x.${charge}.y` }
+        : { error: "invalid_grant", error_description: "AADSTS54005: code invalide" }));
     } else if (p.get("grant_type") === "refresh_token") {
       res.end(JSON.stringify({ access_token: "A2", refresh_token: "R2", expires_in: 3600 }));
     } else {
@@ -68,6 +77,54 @@ verifier("Gmail sans mot de passe refusé", erreur.includes("mot de passe d'appl
 compte.enregistrerCompte(c);
 const resume = JSON.stringify(compte.resumeCompte(compte.lireCompte()));
 verifier("compte enregistré et relu; résumé sans secret", resume.includes('"microsoftConnecte":true') && !resume.includes("R1"));
+
+// Connexion par le navigateur (code d'autorisation avec PKCE et retour sur localhost).
+const RETOUR = "http://localhost:3100/api/compte/microsoft/retour";
+const nav = compte.demarrerConnexionNavigateur("11111111-2222-3333-4444-555555555555", RETOUR);
+const lien = new URL(nav!.adresseVerification);
+const etatLien = lien.searchParams.get("state") ?? "";
+defiRecu = lien.searchParams.get("code_challenge") ?? "";
+verifier(
+  "lien de connexion : PKCE S256, retour localhost, portée IMAP et SMTP",
+  nav?.methode === "navigateur" && lien.pathname.endsWith("/oauth2/v2.0/authorize") && lien.searchParams.get("code_challenge_method") === "S256" &&
+    defiRecu.length > 40 && lien.searchParams.get("redirect_uri") === RETOUR && (lien.searchParams.get("scope") ?? "").includes("SMTP.Send"),
+);
+const usurpe = await compte.terminerConnexionMicrosoft({ state: "faux", code: "CODE-OK" });
+verifier("retour avec un « state » étranger ignoré", !usurpe.reussie && compte.etatConnexionMicrosoft()?.etat === "en_attente");
+const retour = await compte.terminerConnexionMicrosoft({ state: etatLien, code: "CODE-OK" });
+verifier(
+  "retour de Microsoft : connexion réussie et adresse lue",
+  retour.reussie && compte.etatConnexionMicrosoft()?.etat === "reussie" && compte.etatConnexionMicrosoft()?.adresse === "prof.test@outlook.com",
+);
+verifier("compte Outlook construit après la connexion par le navigateur", compte.compteDepuisFormulaire({ fournisseur: "outlook", adresse: "", nom: "Prof" }, null).microsoft?.refreshToken === "R3");
+const rejoue = await compte.terminerConnexionMicrosoft({ state: etatLien, code: "CODE-OK" });
+verifier("retour rejoué refusé", !rejoue.reussie && compte.etatConnexionMicrosoft()?.etat === "reussie");
+let erreurAdresse = "";
+try {
+  compte.compteDepuisFormulaire({ fournisseur: "outlook", adresse: "autre@outlook.com", nom: "Prof" }, null);
+} catch (e) {
+  erreurAdresse = (e as Error).message;
+}
+verifier("adresse différente du compte connecté chez Microsoft refusée", erreurAdresse.includes("prof.test@outlook.com"));
+
+// Deux retours identiques en même temps (onglet rechargé) : un seul échange, la connexion reste réussie.
+const nav2 = compte.demarrerConnexionNavigateur("11111111-2222-3333-4444-555555555555", RETOUR, "Prof.Test@Outlook.com");
+const lien2 = new URL(nav2!.adresseVerification);
+defiRecu = lien2.searchParams.get("code_challenge") ?? "";
+verifier("adresse proposée d'avance à Microsoft (login_hint)", lien2.searchParams.get("login_hint") === "prof.test@outlook.com");
+const [r1, r2] = await Promise.all([
+  compte.terminerConnexionMicrosoft({ state: lien2.searchParams.get("state"), code: "CODE-OK" }),
+  compte.terminerConnexionMicrosoft({ state: lien2.searchParams.get("state"), code: "CODE-OK" }),
+]);
+verifier("retours simultanés : un seul accepté, connexion réussie", r1.reussie && !r2.reussie && compte.etatConnexionMicrosoft()?.etat === "reussie");
+compte.demarrerConnexionNavigateur("11111111-2222-3333-4444-555555555555", RETOUR);
+const refus = await compte.terminerConnexionMicrosoft({
+  state: new URL(compte.etatConnexionMicrosoft()!.adresseVerification).searchParams.get("state"),
+  error: "access_denied",
+  error_description: "L'utilisateur a refusé.",
+});
+verifier("refus de l'utilisateur affiché", !refus.reussie && compte.etatConnexionMicrosoft()?.etat === "echec" && (compte.etatConnexionMicrosoft()?.erreur ?? "").includes("refusé"));
+compte.annulerConnexionMicrosoft();
 faux.close();
 
 // --- Automatisations en démo ----------------------------------------------------

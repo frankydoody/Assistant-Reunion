@@ -277,7 +277,7 @@ Test sur une vraie boîte Gmail (prompts v3) & 5 courriels de test lus dans la b
 Modèle de secours contre un faux serveur & Principal toujours en erreur 503 : le secours répond après 3 essais (6 s); désactivé pendant l'évaluation \\
 Boîte réelle de bout en bout (compte de test, vrais serveurs IMAP et SMTP, Gemini) & Demande lue, invitation \texttt{.ics} envoyée, refus par courriel rattaché à l'invitation et replanifié, acceptation par le bouton du calendrier reconnue, état rechargé après redémarrage; parcours refait dans l'interface \\
 Compte et accord d'envoi sur une boîte de test (\texttt{npm run tester-boite-reelle}) & 23/23 : mauvais mot de passe refusé, mot de passe jamais renvoyé, envoi sans accord ou avec un accord qui ne correspond pas refusé (aucun envoi), avec accord envoyé; passage en suivi automatique et activation de l'envoi automatique soumis à l'accord \\
-Connexion Microsoft, automatisations et envoi en panne (\texttt{npm run tester-automatisation}) & 18/18 contre un faux serveur Microsoft et en démo; après une panne SMTP, aucune réunion faussement confirmée. Connexion Microsoft non testée avec un vrai compte \\
+Connexion Microsoft, automatisations et envoi en panne (\texttt{npm run tester-automatisation}) & 27/27 contre un faux serveur Microsoft et en démo : connexion par le navigateur (PKCE, « state » étranger, rejoué ou reçu deux fois en même temps refusé, adresse différente du compte connecté refusée, refus de l'utilisateur) et par code d'appareil; après une panne SMTP, aucune réunion faussement confirmée. Connexion Microsoft non testée avec un vrai compte (\hyperref[sec:limites-comptes]{« Limites : connexion aux comptes courriel »}) \\
 Script de démarrage sur un poste neuf & \afaire{tester sur une autre machine ou une machine virtuelle} \\
 \bottomrule
 \end{tabularx}
@@ -405,6 +405,29 @@ Pour une PME, ce gain se cumule sur toutes les réunions planifiées chaque sema
   \item \textbf{Conditions :} un déploiement réel exigerait un niveau payant de Gemini avec des engagements de confidentialité (le niveau gratuit peut servir à améliorer les modèles de Google), le consentement du propriétaire de la boîte et l'information des participants, et une base de données pour plusieurs utilisateurs (la boîte réelle garde son état dans un fichier local). En mode boîte réelle, le texte des vrais courriels est envoyé à Gemini : avec le niveau gratuit, il faut s'en tenir à un compte et à des messages de test.
 \end{itemize}
 
+\subsection*{Limites : connexion aux comptes courriel}
+\label{sec:limites-comptes}
+
+Un outil de ce genre devrait se brancher avec une simple adresse et un mot de passe. Ce n'est plus possible chez les deux grands fournisseurs, et la cause est externe au projet : Google et Microsoft refusent le mot de passe habituel du compte pour lire et envoyer des courriels depuis une autre application (IMAP et SMTP). Microsoft exige OAuth pour Outlook.com. Google exige OAuth ou un mot de passe d'application.
+
+\begin{table}[H]
+\centering
+\caption{Connexion aux comptes courriel : solution retenue et limites}
+\label{tab:limites-comptes}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}XX@{}}
+\toprule
+\textbf{Fournisseur} & \textbf{Solution retenue} & \textbf{Limites} \\
+\midrule
+Gmail & Mot de passe d'application (16 lettres), avec un guide en trois étapes à l'écran & Demande la validation en deux étapes et environ deux minutes de configuration. Une connexion « Se connecter avec Google » a été écartée : l'accès complet à Gmail est une autorisation \emph{restreinte} chez Google. En mode test, seuls 100 testeurs inscrits d'avance peuvent se connecter et la connexion expire après 7 jours; publiée sans vérification, l'application affiche un avertissement de Google et reste limitée à 100 utilisateurs. La vérification d'une autorisation restreinte exige une évaluation de sécurité, à la charge du développeur. \\
+Outlook.com, Microsoft 365 & Bouton « Se connecter avec Microsoft » : la page de Microsoft s'ouvre, l'utilisateur s'y connecte, puis Microsoft renvoie à l'application (code d'autorisation avec PKCE). Connexion par code d'appareil en solution de rechange & L'application doit être inscrite une fois dans Microsoft Entra par le développeur, ce qui demande un annuaire Azure. L'identifiant obtenu, qui n'est pas un secret, est ensuite fourni avec le projet. Microsoft affiche « éditeur non vérifié ». Pour un compte d'entreprise, l'administrateur doit permettre l'envoi SMTP authentifié et peut devoir approuver l'application. \textbf{État à la remise :} les deux méthodes sont testées contre un faux serveur Microsoft (27/27), mais pas avec un vrai compte Microsoft. \\
+Autre fournisseur & Adresse, mot de passe et serveurs IMAP et SMTP & Fonctionne seulement chez les fournisseurs qui acceptent encore un mot de passe pour IMAP et SMTP. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Pour simplifier la configuration, le fournisseur est choisi d'après l'adresse entrée (Gmail, Outlook.com), et la connexion est testée sans rien envoyer avant d'enregistrer le compte. Des services intermédiaires payants offrent une connexion « adresse et mot de passe » en prenant la vérification à leur charge. Ils ont été écartés : les courriels transiteraient par une entreprise tierce.
+
 % =====================================================================
 \section{Difficultés et solutions}
 
@@ -427,7 +450,8 @@ Modèle retiré & Le modèle prévu n'est plus offert aux nouveaux utilisateurs 
 Quota gratuit & 20 requêtes par jour pour le modèle Flash complet, alors qu'une démo en demande 30 & Cache des réponses, arrêt immédiat au quota épuisé, modèle « lite » au quota plus élevé \\
 Service surchargé & \texttt{gemini-3.1-flash-lite} répond « surcharge » (erreur 503) pendant des heures, le 25 novembre & Reprises automatiques, puis modèle de secours avec la même clé; évaluation refaite le 28 novembre \\
 Appels lents & 2 appels sur 40 au-dessus de 30 s à la mi-parcours & Attente due aux limites mesurée à part : hypothèse contredite, la lenteur vient de Gemini; délai de 90 s et secours \\
-Tester avec un vrai compte & Gmail et Outlook demandent une inscription OAuth pour leurs API; Microsoft refuse les mots de passe pour IMAP et SMTP & IMAP et SMTP avec un mot de passe d'application (Gmail, autres); OAuth par code d'appareil (Outlook.com, Microsoft 365); testée de bout en bout sur un compte de test \\
+Tester avec un vrai compte & Gmail et Outlook demandent une inscription OAuth pour leurs API; Microsoft refuse les mots de passe pour IMAP et SMTP & IMAP et SMTP avec un mot de passe d'application (Gmail, autres), testés de bout en bout sur un compte Gmail de test; OAuth par le navigateur ou par code (Outlook.com, Microsoft 365), non testé avec un vrai compte (\hyperref[sec:limites-comptes]{« Limites : connexion aux comptes courriel »}) \\
+Connexion trop compliquée & Un utilisateur veut se connecter, pas configurer; l'adresse et le mot de passe seuls ne suffisent plus chez Google et Microsoft & Fournisseur détecté d'après l'adresse; bouton « Se connecter avec Microsoft » qui revient seul à l'application; guide Gmail en trois étapes; limites documentées \\
 Envois par erreur & Le compte qui servira aux tests est inconnu : une invitation ne doit jamais partir ni s'ajouter à un agenda sans accord & Accord obligatoire contrôlé par le serveur, destinataires affichés; automatisations désactivées par défaut \\
 Mesure trop stricte & Comparer les dates au caractère près comptait des différences sans effet & Dates jugées selon le créneau qu'elles produisent \\
 Biais d'évaluation & Des exemples du prompt identiques aux tests auraient gonflé les résultats & Exemples du prompt différents des données de test; moments à éviter comptés à part (trouvés, inventés) \\
@@ -485,6 +509,7 @@ Pour une PME sans adjoint administratif, l'assistant retire un travail répétit
 
 \begin{itemize}
   \item Lire aussi les vrais calendriers de l'équipe (Google Agenda, calendrier Microsoft); la boîte réelle lit et envoie déjà de vrais courriels.
+  \item Connexion « Se connecter avec Google » après vérification de l'application par Google, pour retirer le mot de passe d'application; test de la connexion Microsoft avec de vrais comptes personnels et d'entreprise.
   \item Base de données et prise en charge de plusieurs utilisateurs et de plusieurs boîtes.
   \item Plusieurs périodes à éviter par réponse, et vérification des moments à éviter quand l'utilisateur choisit lui-même un créneau.
   \item Jeu de données plus grand et plus varié, rédigé par d'autres personnes, pour confirmer la généralisation des résultats.

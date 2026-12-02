@@ -11,6 +11,8 @@ import {
   clientIdMicrosoftParDefaut,
   compteDepuisFormulaire,
   demarrerConnexionMicrosoft,
+  demarrerConnexionNavigateur,
+  terminerConnexionMicrosoft,
   enregistrerCompte,
   etatConnexionMicrosoft,
   lireCompte,
@@ -310,14 +312,33 @@ app.delete(
   }),
 );
 
+// Connexion Microsoft. methode « navigateur » (par défaut) : la page de
+// Microsoft revient sur /api/compte/microsoft/retour; « code » : code d'appareil.
 app.post(
   "/api/compte/microsoft",
   route(async (req) => {
     const clientId = String(req.body?.clientId ?? "").trim() || clientIdMicrosoftParDefaut();
     if (!clientId) throw new ErreurMetier("Indiquer l'identifiant d'application Microsoft (Entra).");
-    return demarrerConnexionMicrosoft(clientId);
+    if (req.body?.methode === "code") return demarrerConnexionMicrosoft(clientId);
+    // Microsoft ignore le port des adresses localhost, mais pas le chemin.
+    const adresse = typeof req.body?.adresse === "string" ? req.body.adresse : undefined;
+    return demarrerConnexionNavigateur(clientId, `http://localhost:${config.port}/api/compte/microsoft/retour`, adresse);
   }),
 );
+app.get("/api/compte/microsoft/retour", (req, res, next) => {
+  terminerConnexionMicrosoft(req.query as Record<string, unknown>)
+    .then(({ reussie, message }) => {
+      const texte = message.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+      res.type("html").send(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Assistant réunions</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="font-family:system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem;line-height:1.5">
+<h1 style="font-size:1.3rem">${reussie ? "Connexion réussie" : "Connexion non terminée"}</h1>
+<p>${texte}</p>
+<p>${reussie ? "Fermer cet onglet et revenir à l'assistant, puis cliquer sur « Tester et enregistrer »." : "Fermer cet onglet et recommencer depuis l'assistant."}</p>
+</body></html>`);
+    })
+    .catch(next);
+});
 app.get("/api/compte/microsoft", route(async () => etatConnexionMicrosoft()));
 app.delete(
   "/api/compte/microsoft",

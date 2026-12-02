@@ -15,7 +15,7 @@ L'assistant doit lire les courriels entrants d'un utilisateur, consulter les cal
 - le **connecteur fictif** (`src/connecteur-fictif.ts`, mode démo), qui travaille sur les fichiers JSON de `donnees/`, en mémoire;
 - le **connecteur boîte réelle** (`src/connecteur-courriel.ts`, ajouté le 2026-11-28), qui lit une vraie boîte par IMAP (`imapflow`, `mailparser`) et envoie les invitations par SMTP (`nodemailer`) avec un fichier de calendrier `.ics` (méthode REQUEST). Une réponse est rattachée à son invitation par l'en-tête `In-Reply-To` (identifiant `INV-<réunion>-v<version>` dans le Message-ID envoyé) ou par la réponse de calendrier (`.ics` METHOD:REPLY, UID de la réunion et SEQUENCE = version - 1). L'équipe et ses occupations connues sont dans `donnees-locales/equipe.json`; l'état (courriels lus, invitations, événements créés, réunions) dans `donnees-locales/etat.json`, écrit après chaque changement.
 
-Le compte de la boîte réelle se configure depuis l'écran d'accueil (`src/compte.ts`, fichier `donnees-locales/compte.json`) : Gmail et « autre » par mot de passe (Gmail : mot de passe d'application), Outlook.com et Microsoft 365 par OAuth (flux « code d'appareil » de Microsoft, permissions déléguées `IMAP.AccessAsUser.All` et `SMTP.Send`, jeton de renouvellement gardé dans `compte.json`, jeton d'accès renouvelé au besoin). Microsoft n'accepte plus de mot de passe pour IMAP et SMTP.
+Le compte de la boîte réelle se configure depuis l'écran d'accueil (`src/compte.ts`, fichier `donnees-locales/compte.json`) : Gmail et « autre » par mot de passe (Gmail : mot de passe d'application), Outlook.com et Microsoft 365 par OAuth (code d'autorisation avec PKCE et retour sur `http://localhost/api/compte/microsoft/retour`, ou flux « code d'appareil » en solution de rechange; permissions déléguées `IMAP.AccessAsUser.All` et `SMTP.Send`, jeton de renouvellement gardé dans `compte.json`, jeton d'accès renouvelé au besoin). Microsoft n'accepte plus de mot de passe pour IMAP et SMTP.
 
 **Accord avant l'envoi.** En boîte réelle, les routes qui envoient un courriel (confirmer, déplacer, passer en suivi automatique pendant une décision) exigent `accordEnvoi: true` dans la requête. Sans lui, le serveur répond 428 avec les destinataires, et l'interface demande la confirmation. Seules les automatisations activées par l'utilisateur (`src/options.ts`, `donnees-locales/options.json`) envoient sans demander; elles sont appliquées après chaque lecture de la boîte et chaque action, et notées dans l'historique.
 
@@ -85,7 +85,8 @@ Règles principales :
 | POST | `/api/session/demo` | Démarrer le mode démo |
 | POST | `/api/session/courriel` | Connecter la boîte réelle : vérifie IMAP et SMTP, recharge l'état enregistré, lit la boîte, puis la vérifie régulièrement (option « Lire la boîte automatiquement ») |
 | GET, POST, DELETE | `/api/compte` | Compte courriel (sans secret); tester et enregistrer un compte; le retirer |
-| POST, GET, DELETE | `/api/compte/microsoft` | Connexion Microsoft par code d'appareil : démarrer, suivre, annuler |
+| POST, GET, DELETE | `/api/compte/microsoft` | Connexion Microsoft (par le navigateur, ou `methode: "code"` pour le code d'appareil) : démarrer, suivre, annuler |
+| GET | `/api/compte/microsoft/retour` | Retour de la page de Microsoft : « state » vérifié, code échangé contre les jetons (PKCE) |
 | PUT | `/api/options` | Options d'automatisation |
 | POST, DELETE | `/api/equipe` | Boîte réelle : ajouter ou retirer un membre de l'équipe |
 | POST | `/api/session/deconnexion` | Fermer la session |

@@ -32,6 +32,7 @@ export function ConfigurationCompte(props: {
   const [clientId, setClientId] = useState("");
   const [clientIdFourni, setClientIdFourni] = useState(false);
   const [ms, setMs] = useState<EtatConnexionMicrosoft | null>(null);
+  const [codeCopie, setCodeCopie] = useState(false);
   const [occupe, setOccupe] = useState<string | null>(null);
   const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
   const [confirmerSuppression, setConfirmerSuppression] = useState(false);
@@ -58,7 +59,8 @@ export function ConfigurationCompte(props: {
         .etatMicrosoft()
         .then((e) => {
           setMs(e);
-          if (e?.etat === "reussie" && e.adresse) setAdresse((a) => a || e.adresse!);
+          // Le compte réellement choisi chez Microsoft fait foi.
+          if (e?.etat === "reussie" && e.adresse) setAdresse(e.adresse);
         })
         .catch(() => undefined);
     }, 3000);
@@ -93,10 +95,41 @@ export function ConfigurationCompte(props: {
       props.surEnregistre();
     });
 
-  const connecterMicrosoft = () =>
+  // La page de Microsoft est ouverte tout de suite (pendant le clic, pour ne pas
+  // être bloquée par le navigateur), puis dirigée vers l'adresse reçue.
+  // « navigateur » : Microsoft revient tout seul à l'application;
+  // « code » : solution de rechange, l'utilisateur entre un code.
+  const connecterMicrosoft = (methode: "navigateur" | "code") =>
     executer("microsoft", async () => {
-      setMs(await api.connexionMicrosoft(clientId));
+      const onglet = window.open("about:blank", "_blank");
+      if (onglet) onglet.opener = null;
+      try {
+        const etat = await api.connexionMicrosoft(clientId, methode, adresse);
+        setMs(etat);
+        setCodeCopie(false);
+        if (etat?.codeUtilisateur) void navigator.clipboard?.writeText(etat.codeUtilisateur).then(() => setCodeCopie(true), () => undefined);
+        if (onglet && etat?.adresseVerification) onglet.location.href = etat.adresseVerification;
+        else onglet?.close();
+      } catch (e) {
+        onglet?.close();
+        throw e;
+      }
     });
+
+  // Fournisseur déduit de l'adresse (Gmail, Outlook.com); Microsoft 365 et
+  // « autre » restent au choix de l'utilisateur.
+  function detecterFournisseur(a: string) {
+    const domaine = a.trim().toLowerCase().split("@")[1] ?? "";
+    const detecte: FournisseurCourriel | null = /^(gmail|googlemail)\.com$/.test(domaine)
+      ? "gmail"
+      : /^(outlook|hotmail|live|msn)\.[a-z.]+$/.test(domaine)
+        ? "outlook"
+        : null;
+    if (detecte && detecte !== fournisseur) {
+      setFournisseur(detecte);
+      setMessage(null);
+    }
+  }
 
   return (
     <div className="carte">
@@ -106,6 +139,20 @@ export function ConfigurationCompte(props: {
         Conseil : utiliser un compte créé pour les essais, car le texte des courriels reçus est analysé par Gemini.
       </p>
 
+      <div className="formulaire">
+        <label>
+          <span className="etiquette">Adresse courriel</span>
+          <input
+            type="email"
+            value={adresse}
+            autoComplete="username"
+            onChange={(e) => setAdresse(e.target.value)}
+            onBlur={(e) => detecterFournisseur(e.target.value)}
+            placeholder="mon.test@gmail.com ou mon.test@outlook.com"
+          />
+        </label>
+      </div>
+      <p className="aide">Fournisseur (choisi d'après l'adresse; le changer au besoin) :</p>
       <div className="segments" role="group" aria-label="Fournisseur">
         {FOURNISSEURS.map((f) => (
           <button
@@ -126,24 +173,34 @@ export function ConfigurationCompte(props: {
       <div className="formulaire">
         {fournisseur === "gmail" && (
           <div className="aide">
-            Gmail demande un <strong>mot de passe d'application</strong> (le mot de passe du compte ne fonctionne pas) :
+            Google refuse le mot de passe habituel du compte dans les autres applications : il faut un{" "}
+            <strong>mot de passe d'application</strong> (2 minutes, une seule fois).
             <ol className="etapes">
-              <li>Compte Google, Sécurité : activer la validation en deux étapes.</li>
               <li>
-                Ouvrir{" "}
-                <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer">
-                  myaccount.google.com/apppasswords
+                <a
+                  className="bouton bouton-secondaire"
+                  href="https://myaccount.google.com/apppasswords"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Ouvrir la page de Google
+                </a>{" "}
+                (si Google dit que l'option n'est pas disponible : activer d'abord la{" "}
+                <a href="https://myaccount.google.com/signinoptions/twosv" target="_blank" rel="noreferrer">
+                  validation en deux étapes
                 </a>
-                , créer un mot de passe (nom : « Assistant réunions »), puis copier les 16 lettres ci-dessous.
+                ).
               </li>
+              <li>Nom de l'application : « Assistant réunions », puis « Créer ».</li>
+              <li>Copier les 16 lettres affichées et les coller ci-dessous.</li>
             </ol>
           </div>
         )}
         {microsoft(fournisseur) && (
           <div className="aide">
-            Microsoft n'accepte plus de mot de passe pour lire et envoyer des courriels depuis une autre application : la connexion se
-            fait sur le site de Microsoft. Il faut l'<strong>identifiant d'une application</strong> inscrite dans Microsoft Entra (voir le
-            README, section « Boîte réelle »).
+            {clientIdFourni
+              ? "Cliquer sur « Se connecter avec Microsoft » : la page de Microsoft s'ouvre dans un nouvel onglet; se connecter avec le compte à utiliser et accepter. Le mot de passe est entré chez Microsoft seulement, jamais dans l'application."
+              : "Microsoft n'accepte plus de mot de passe pour lire et envoyer des courriels depuis une autre application : la connexion se fait sur le site de Microsoft. Il faut l'identifiant d'une application inscrite dans Microsoft Entra (voir le README, section « Boîte réelle »)."}
             {fournisseur === "microsoft365" &&
               " Pour un compte d'entreprise, l'administrateur doit permettre l'envoi SMTP authentifié pour la boîte et peut devoir approuver l'application."}
           </div>
@@ -151,29 +208,72 @@ export function ConfigurationCompte(props: {
 
         {microsoft(fournisseur) && (
           <>
-            <label>
-              <span className="etiquette">Identifiant d'application (Microsoft Entra)</span>
-              <input
-                type="text"
-                value={clientId}
-                placeholder="00000000-0000-0000-0000-000000000000"
-                onChange={(e) => {
-                  setClientId(e.target.value);
-                  setClientIdFourni(false);
-                }}
-              />
-              {clientIdFourni && <span className="aide">Fourni par la configuration de l'application.</span>}
-            </label>
-            {ms?.etat === "en_attente" ? (
+            {clientIdFourni ? (
+              <details className="aide">
+                <summary>Identifiant d'application (avancé)</summary>
+                <input
+                  type="text"
+                  value={clientId}
+                  aria-label="Identifiant d'application (Microsoft Entra)"
+                  onChange={(e) => setClientId(e.target.value)}
+                />
+              </details>
+            ) : (
+              <label>
+                <span className="etiquette">Identifiant d'application (Microsoft Entra)</span>
+                <input
+                  type="text"
+                  value={clientId}
+                  placeholder="00000000-0000-0000-0000-000000000000"
+                  onChange={(e) => setClientId(e.target.value)}
+                />
+              </label>
+            )}
+            {ms?.etat === "en_attente" && ms.methode === "navigateur" ? (
               <div className="compte-actuel" aria-live="polite">
                 <span>
-                  1. Ouvrir{" "}
+                  Se connecter dans l'onglet de Microsoft, puis accepter. En attente de Microsoft… (onglet fermé ou bloqué :{" "}
+                  <a href={ms.adresseVerification} target="_blank" rel="noreferrer">
+                    rouvrir la page de Microsoft
+                  </a>
+                  )
+                </span>
+                <div className="rangee-boutons">
+                  <button
+                    type="button"
+                    className="bouton bouton-discret"
+                    disabled={occupe !== null}
+                    onClick={() => void connecterMicrosoft("code")}
+                  >
+                    Se connecter avec un code à la place
+                  </button>
+                  <button
+                    type="button"
+                    className="bouton bouton-discret"
+                    onClick={() => void api.annulerMicrosoft().then(() => setMs(null))}
+                  >
+                    Annuler
+                  </button>
+                </div>
+              </div>
+            ) : ms?.etat === "en_attente" ? (
+              <div className="compte-actuel" aria-live="polite">
+                <span>
+                  1. Entrer ce code : <span className="code-microsoft">{ms.codeUtilisateur}</span>{" "}
+                  <button
+                    type="button"
+                    className="bouton bouton-discret"
+                    onClick={() => void navigator.clipboard?.writeText(ms.codeUtilisateur).then(() => setCodeCopie(true), () => undefined)}
+                  >
+                    {codeCopie ? "Code copié" : "Copier le code"}
+                  </button>
+                </span>
+                <span>
+                  2. sur la page de Microsoft (ouverte dans un nouvel onglet; sinon :{" "}
                   <a href={ms.adresseVerification} target="_blank" rel="noreferrer">
                     {ms.adresseVerification}
                   </a>
-                </span>
-                <span>
-                  2. Entrer ce code : <span className="code-microsoft">{ms.codeUtilisateur}</span>
+                  )
                 </span>
                 <span className="secondaire">3. Se connecter avec le compte à utiliser, puis accepter. En attente de Microsoft…</span>
                 <button
@@ -190,7 +290,7 @@ export function ConfigurationCompte(props: {
                   type="button"
                   className="bouton bouton-secondaire"
                   disabled={occupe !== null || !clientId.trim()}
-                  onClick={() => void connecterMicrosoft()}
+                  onClick={() => void connecterMicrosoft("navigateur")}
                 >
                   {ms?.etat === "reussie" || memeCompteMicrosoft ? "Se reconnecter avec Microsoft" : "Se connecter avec Microsoft"}
                 </button>
@@ -202,10 +302,6 @@ export function ConfigurationCompte(props: {
           </>
         )}
 
-        <label>
-          <span className="etiquette">Adresse courriel</span>
-          <input type="email" value={adresse} autoComplete="username" onChange={(e) => setAdresse(e.target.value)} placeholder="mon.test@gmail.com" />
-        </label>
         <label>
           <span className="etiquette">Nom affiché (organisateur des invitations)</span>
           <input type="text" value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Camille Tremblay" />

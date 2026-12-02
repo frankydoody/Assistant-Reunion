@@ -66,7 +66,8 @@ export const api = {
     requete<{ compte: ResumeCompte | null; clientIdMicrosoft: string | null; microsoft: EtatConnexionMicrosoft | null }>("GET", "/compte"),
   enregistrerCompte: (formulaire: Record<string, unknown>) => requete<{ compte: ResumeCompte }>("POST", "/compte", formulaire),
   supprimerCompte: () => requete<{ compte: ResumeCompte | null }>("DELETE", "/compte"),
-  connexionMicrosoft: (clientId: string) => requete<EtatConnexionMicrosoft>("POST", "/compte/microsoft", { clientId }),
+  connexionMicrosoft: (clientId: string, methode: "navigateur" | "code", adresse: string) =>
+    requete<EtatConnexionMicrosoft>("POST", "/compte/microsoft", { clientId, methode, adresse }),
   etatMicrosoft: () => requete<EtatConnexionMicrosoft | null>("GET", "/compte/microsoft"),
   annulerMicrosoft: () => requete("DELETE", "/compte/microsoft"),
 

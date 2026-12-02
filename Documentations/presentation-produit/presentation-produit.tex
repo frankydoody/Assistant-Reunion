@@ -310,7 +310,7 @@ Les captures suivantes suivent le scénario de démonstration : choix de la réu
   \item Node.js 20 ou plus récent : le script l'installe lui-même avec winget s'il est absent.
   \item Internet pour la première installation (environ 100 Mo) et pour joindre Gemini.
   \item Clé Gemini facultative pour la démo : sans elle, une IA simulée remplace Gemini. La clé est dans le fichier \texttt{.env} fourni, jamais dans le dépôt.
-  \item Boîte réelle (facultatif) : une clé Gemini et un compte de test. Gmail : validation en deux étapes et mot de passe d'application. Outlook.com ou Microsoft 365 : une application inscrite dans Microsoft Entra (identifiant à indiquer à l'écran ou dans \texttt{.env}).
+  \item Boîte réelle (facultatif) : une clé Gemini et un compte de test. Gmail : validation en deux étapes et mot de passe d'application. Outlook.com ou Microsoft 365 : se connecter sur la page de Microsoft (bouton « Se connecter avec Microsoft »), avec l'application inscrite une fois dans Microsoft Entra par le développeur. \textbf{Limite :} cette connexion n'a été testée que contre un faux serveur Microsoft, pas avec un vrai compte.
 \end{itemize}
 
 \subsection*{Installation}
@@ -332,7 +332,7 @@ Installation manuelle : \texttt{cd Projet}, \texttt{npm install}, copier \texttt
 
 \textbf{Boîte réelle.}
 \begin{enumerate}
-  \item À l'écran d'accueil, « Configurer mon compte courriel » : choisir Gmail, Outlook.com, Microsoft 365 ou Autre, remplir les champs, puis « Tester et enregistrer » (aucun courriel n'est envoyé). « Modifier le compte » permet de le changer plus tard.
+  \item À l'écran d'accueil, « Configurer mon compte courriel » : entrer l'adresse (le fournisseur est choisi d'après elle : Gmail, Outlook.com; sinon Microsoft 365 ou Autre), suivre le guide affiché (mot de passe d'application Gmail, ou « Se connecter avec Microsoft »), puis « Tester et enregistrer » (aucun courriel n'est envoyé). « Modifier le compte » permet de le changer plus tard.
   \item « Se connecter à ma boîte », puis, dans Paramètres, section « Équipe », ajouter les personnes qui peuvent être invitées (des adresses de test).
   \item Écrire à la boîte depuis l'adresse d'un membre de l'équipe : la demande apparaît dans « À traiter » en moins d'une minute.
   \item « Confirmer et envoyer l'invitation » : la fenêtre d'accord affiche les destinataires; rien ne part sans « Oui, envoyer ».
@@ -383,7 +383,8 @@ Modèle retiré & Le modèle prévu n'est plus offert aux nouveaux utilisateurs 
 Quota gratuit & 20 requêtes par jour pour le modèle prévu, alors qu'une démo en demande 30 & Cache des réponses, arrêt immédiat au quota épuisé, modèle « lite » au quota plus élevé \\
 Service surchargé & \texttt{gemini-3.1-flash-lite} répond « surcharge » (erreur 503) pendant des heures & Reprises automatiques, puis modèle de secours avec la même clé \\
 Appels lents & 2 appels au-dessus de 30 s à chaque évaluation & Attente mesurée à part : la lenteur vient de Gemini; délai de 90 s et modèle de secours \\
-Tester avec un vrai compte & Les API de Gmail et d'Outlook demandent une inscription OAuth; Microsoft refuse les mots de passe pour IMAP et SMTP & Gmail et autres par IMAP et SMTP avec un mot de passe d'application; Outlook.com et Microsoft 365 par OAuth (code d'appareil) \\
+Tester avec un vrai compte & Les API de Gmail et d'Outlook demandent une inscription OAuth; Microsoft refuse les mots de passe pour IMAP et SMTP & Gmail et autres par IMAP et SMTP avec un mot de passe d'application; Outlook.com et Microsoft 365 par OAuth sur la page de Microsoft (code d'appareil en secours) \\
+Connexion « adresse et mot de passe » & Impossible chez Google et Microsoft; un bouton Google serait limité à 100 utilisateurs sans vérification de l'application (et, en mode test, à des testeurs inscrits d'avance, connexion de 7 jours) & Fournisseur détecté d'après l'adresse, guide Gmail en trois étapes, bouton Microsoft; limites décrites dans le rapport final \\
 Envois par erreur & Le compte du correcteur est inconnu : une invitation ne doit jamais partir ni s'ajouter à un agenda sans accord & Accord obligatoire contrôlé par le serveur, destinataires affichés; automatisations désactivées par défaut \\
 Créneaux en double & Plusieurs demandes reçoivent le même créneau & Groupes de conflits et choix de la réunion prioritaire; créneaux proposés réservés jusqu'à la confirmation \\
 Demande sans place & Aucun créneau libre dans les dates demandées & Date suggérée que l'utilisateur vérifie et confirme \\

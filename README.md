@@ -168,21 +168,35 @@ Le compte peut aussi être défini dans `Projet/.env` (`COURRIEL_ADRESSE`, `COUR
 
 ### 6.2 Gmail : mot de passe d'application
 
-1. Se connecter au compte Gmail de test.
-2. **Compte Google**, **Sécurité** : activer la **validation en deux étapes**.
-3. Ouvrir https://myaccount.google.com/apppasswords, créer un mot de passe d'application (nom : « Assistant réunions »). Google affiche 16 lettres : les coller dans le champ **Mot de passe d'application**.
+Google refuse le mot de passe habituel du compte dans les autres applications. L'écran guide ces étapes, avec un bouton qui ouvre la bonne page :
+
+1. Ouvrir https://myaccount.google.com/apppasswords (connecté au compte Gmail de test). Si Google indique que l'option n'est pas disponible, activer d'abord la **validation en deux étapes** (https://myaccount.google.com/signinoptions/twosv).
+2. Nom de l'application : « Assistant réunions », puis **Créer**.
+3. Copier les 16 lettres affichées dans le champ **Mot de passe d'application**.
+
+Un bouton « Se connecter avec Google » n'a pas été retenu : l'accès complet à Gmail est une autorisation restreinte chez Google. En mode test, seuls 100 testeurs inscrits d'avance peuvent se connecter, et la connexion expire après 7 jours; publiée sans vérification, l'application afficherait un avertissement de Google et resterait limitée à 100 utilisateurs. La vérification d'une autorisation restreinte exige une évaluation de sécurité, à la charge du développeur.
 
 Le mot de passe d'application ne sert qu'à cette application et se supprime à tout moment depuis la même page. Le mot de passe du compte n'est jamais utilisé.
 
 ### 6.3 Outlook.com et Microsoft 365 : connexion Microsoft
 
-Microsoft exige une connexion OAuth pour lire et envoyer des courriels depuis une autre application. L'application utilise le flux « code d'appareil » : elle affiche un code, on l'entre sur https://microsoft.com/devicelogin, on se connecte avec le compte à utiliser et on accepte. Il faut une fois pour toutes l'**identifiant d'une application** inscrite dans Microsoft Entra :
+Microsoft exige une connexion OAuth pour lire et envoyer des courriels depuis une autre application; le mot de passe du compte ne fonctionne pas. Pour l'utilisateur :
 
-1. Ouvrir https://entra.microsoft.com (ou le portail Azure), **Applications**, **Inscriptions d'applications**, **Nouvelle inscription**.
-2. Nom : « Assistant réunions ». Types de comptes : **Comptes dans un annuaire organisationnel et comptes Microsoft personnels**. Aucune adresse de redirection. **S'inscrire**.
-3. **Authentification**, **Paramètres avancés** : **Autoriser les flux clients publics** = **Oui**. Enregistrer.
+1. Entrer l'adresse (une adresse `@outlook.com`, `@hotmail.com` ou `@live.com` choisit Outlook.com automatiquement).
+2. **Se connecter avec Microsoft** : la page de Microsoft s'ouvre dans un nouvel onglet. Se connecter avec le compte à utiliser, accepter, puis fermer l'onglet. Le mot de passe est entré chez Microsoft seulement.
+3. **Tester et enregistrer**.
+
+Si l'onglet est bloqué, **Se connecter avec un code à la place** affiche un code à entrer sur https://microsoft.com/devicelogin (flux « code d'appareil »).
+
+**Inscription de l'application (une seule fois, par le développeur).** La connexion demande l'identifiant d'une application inscrite dans Microsoft Entra. Ce n'est pas un secret : une fois obtenu, il est intégré au projet (`CLIENT_ID_MICROSOFT_PROJET` dans `Projet/src/compte.ts`) et l'utilisateur n'a plus rien à configurer. Avec un compte Microsoft personnel, il faut d'abord un annuaire : créer un compte Azure gratuit (https://azure.microsoft.com/free).
+
+1. Ouvrir https://entra.microsoft.com, **Applications**, **Inscriptions d'applications**, **Nouvelle inscription**.
+2. Nom : « Assistant réunions ». Types de comptes : **Comptes dans un annuaire organisationnel et comptes Microsoft personnels**. URI de redirection : plateforme **Client public/natif (mobile et bureau)**, adresse `http://localhost/api/compte/microsoft/retour` (Microsoft ignore le port des adresses `localhost`). **S'inscrire**.
+3. **Authentification**, **Paramètres avancés** : **Autoriser les flux clients publics** = **Oui** (nécessaire pour la connexion par code). Enregistrer.
 4. **Autorisations d'API**, **Ajouter une autorisation**, **API utilisées par mon organisation**, **Office 365 Exchange Online**, **Autorisations déléguées** : cocher `IMAP.AccessAsUser.All` et `SMTP.Send`.
-5. Copier l'**ID d'application (client)** et le coller dans le champ **Identifiant d'application**, ou le mettre dans `Projet/.env` (`MICROSOFT_CLIENT_ID=...`) pour qu'il soit déjà rempli.
+5. Copier l'**ID d'application (client)** dans `CLIENT_ID_MICROSOFT_PROJET`, dans `Projet/.env` (`MICROSOFT_CLIENT_ID=...`), ou dans le champ **Identifiant d'application** de l'écran.
+
+État : la connexion Microsoft (par le navigateur et par code) est testée contre un faux serveur Microsoft (`npm run tester-automatisation`), pas avec un vrai compte Microsoft.
 
 Microsoft 365 (compte d'entreprise ou d'école) : l'administrateur peut devoir approuver l'application, et l'**envoi SMTP authentifié** doit être permis pour la boîte (centre d'administration Exchange, boîte aux lettres, applications de messagerie). Sans cela, la lecture fonctionne mais le test d'envoi échoue avec un message qui l'indique.
 
@@ -396,7 +410,8 @@ Projet/
 - Les connecteurs Google et Microsoft (OAuth, avec les vrais calendriers) ne sont pas réalisés. La boîte réelle passe par IMAP et SMTP : elle lit et envoie de vrais courriels, mais les occupations de l'équipe sont saisies dans `equipe.json` au lieu d'être lues dans les calendriers.
 - En mode démo, les réunions sont gardées en mémoire : arrêter le serveur remet la démo à zéro. En mode boîte réelle, l'état est gardé dans `donnees-locales/etat.json`.
 - Boîte réelle : une seule boîte et un seul fuseau horaire; une réponse est rattachée à son invitation par l'en-tête de réponse du courriel ou par le fichier de calendrier.
-- Outlook.com et Microsoft 365 demandent une application inscrite dans Microsoft Entra (section 6.3); cette connexion a été testée contre un faux serveur Microsoft, pas avec un vrai compte Microsoft.
+- Outlook.com et Microsoft 365 demandent une application inscrite une fois dans Microsoft Entra (section 6.3); cette connexion a été testée contre un faux serveur Microsoft, pas avec un vrai compte Microsoft.
+- Ni Google ni Microsoft n'acceptent une connexion avec la seule adresse et le mot de passe du compte : Gmail demande un mot de passe d'application, Outlook une connexion sur la page de Microsoft (rapport final, section « Limites : connexion aux comptes courriel »).
 - Le compte (mot de passe d'application ou jeton Microsoft) est gardé en clair dans `donnees-locales/compte.json`, sur cet ordinateur seulement, comme la clé Gemini dans `.env`.
 - Un refus sans précision (« ce moment-là ne me convient pas ») n'exclut que le créneau refusé. Une seule période à éviter est extraite par réponse.
 - L'utilisateur qui choisit lui-même un créneau peut passer outre un moment à éviter : l'assistant ne vérifie alors que les calendriers.

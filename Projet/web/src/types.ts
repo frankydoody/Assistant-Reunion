@@ -24,6 +24,7 @@ export interface ResumeCompte {
 }
 
 export interface EtatConnexionMicrosoft {
+  methode: "navigateur" | "code";
   etat: "en_attente" | "reussie" | "echec";
   codeUtilisateur: string;
   adresseVerification: string;
