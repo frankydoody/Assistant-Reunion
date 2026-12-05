@@ -308,7 +308,7 @@ Les captures suivantes suivent le scénario de démonstration : choix de la réu
 
 \subsection*{Contenu de la remise}
 
-Le fichier \texttt{INF5114-\allowbreak Assistant-\allowbreak Reunions-\allowbreak remise.zip} contient un dossier \texttt{Assistant-Reunions} prêt à l'emploi :
+Le fichier \texttt{INF5114-\allowbreak Assistant-\allowbreak Reunions-\allowbreak remise.zip} contient, à sa racine :
 \begin{itemize}
   \item \texttt{presentation-produit.pdf} : ce document;
   \item \texttt{A-LIRE-EN-PREMIER.txt} : le résumé des étapes ci-dessous;
@@ -333,7 +333,7 @@ Le rapport final est remis séparément. Le code et les rapports sont aussi publ
 \begin{enumerate}
   \item \textbf{Débloquer le ZIP.} Clic droit sur \texttt{INF5114-\allowbreak Assistant-\allowbreak Reunions-\allowbreak remise.zip}, \textbf{Propriétés}, cocher \textbf{Débloquer} si la case est présente, puis \textbf{OK}. Sinon, Windows peut empêcher le script de démarrer.
   \item \textbf{Décompresser} le ZIP (clic droit, \textbf{Extraire tout}) dans un dossier dont le chemin est court, par exemple \texttt{C:\textbackslash Cours\textbackslash}. Ne pas lancer le script depuis l'intérieur du ZIP.
-  \item \textbf{Ouvrir} le dossier \texttt{Assistant-Reunions} et double-cliquer sur \texttt{startup.cmd}. Si Windows affiche « Windows a protégé votre ordinateur » : \textbf{Informations complémentaires}, puis \textbf{Exécuter quand même}.
+  \item \textbf{Ouvrir} le dossier décompressé et double-cliquer sur \texttt{startup.cmd}. Si Windows affiche « Windows a protégé votre ordinateur » : \textbf{Informations complémentaires}, puis \textbf{Exécuter quand même}.
   \item \textbf{Laisser le script travailler.} Une fenêtre noire affiche 8 étapes, chacune avec \textbf{OK} : dossier du projet, Node.js (installé au besoin, Windows peut demander une autorisation), configuration (le \texttt{.env} est copié dans \texttt{Projet}), dépendances (environ une minute la première fois), données, port 3100, construction de l'interface, démarrage. Le premier lancement prend de 1 à 3 minutes.
   \item \textbf{L'application s'ouvre} dans le navigateur à l'adresse \url{http://localhost:3100}. Si Windows demande d'autoriser \texttt{node.exe} sur les réseaux, refuser ou annuler est sans effet : l'application n'accepte que les connexions de cet ordinateur.
   \item \textbf{Vérifier l'IA utilisée :} le badge en haut à droite affiche « IA : Gemini » (clé du \texttt{.env} reconnue) ou « IA simulée » (sans clé). Les deux permettent la démo.
