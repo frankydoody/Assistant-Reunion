@@ -101,6 +101,13 @@ export function ConfigurationCompte(props: {
   // « code » : solution de rechange, l'utilisateur entre un code.
   const connecterMicrosoft = (methode: "navigateur" | "code") =>
     executer("microsoft", async () => {
+      if (!clientId.trim()) {
+        throw new Error(
+          "Connexion Outlook pas encore activée sur cette installation : il manque l'identifiant d'application Microsoft. " +
+            "Le développeur doit inscrire l'application une fois dans Microsoft Entra (README, section 6.3) et coller ici son « ID d'application (client) ». " +
+            "En attendant, utiliser un compte Gmail ou la démo.",
+        );
+      }
       const onglet = window.open("about:blank", "_blank");
       if (onglet) onglet.opener = null;
       try {
@@ -289,7 +296,7 @@ export function ConfigurationCompte(props: {
                 <button
                   type="button"
                   className="bouton bouton-secondaire"
-                  disabled={occupe !== null || !clientId.trim()}
+                  disabled={occupe !== null}
                   onClick={() => void connecterMicrosoft("navigateur")}
                 >
                   {ms?.etat === "reussie" || memeCompteMicrosoft ? "Se reconnecter avec Microsoft" : "Se connecter avec Microsoft"}

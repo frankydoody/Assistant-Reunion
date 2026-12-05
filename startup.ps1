@@ -187,6 +187,12 @@ try {
       Copy-Item -LiteralPath (Join-Path $Projet '.env.example') -Destination $fichierEnv
       Ecrire-Attention 'Aucun .env : Projet\.env a été créé à partir de .env.example.'
     }
+  } elseif ((Test-Path $envRacine) -and ((Get-Item -LiteralPath $envRacine).LastWriteTime -gt (Get-Item -LiteralPath $fichierEnv).LastWriteTime)) {
+    # .env déposé à la racine après un premier lancement : il remplace la copie
+    # créée alors (l'ancienne est gardée sous Projet\.env.ancien).
+    Copy-Item -LiteralPath $fichierEnv -Destination (Join-Path $Projet '.env.ancien') -Force
+    Copy-Item -LiteralPath $envRacine -Destination $fichierEnv -Force
+    Ecrire-Ok '.env plus récent trouvé à la racine : copié dans Projet\.env (ancien fichier gardé sous Projet\.env.ancien).'
   }
   $config = Lire-Env $fichierEnv
   $port = 3100

@@ -20,6 +20,8 @@ Projet/donnees-locales/
 # Fichiers de compilation LaTeX
 *.aux
 *.toc
+*.lof
+*.lot
 *.out
 *.synctex.gz
 *.fls

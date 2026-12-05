@@ -5,6 +5,7 @@
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{lmodern}
 \usepackage{tabularx}
+\usepackage{xltabular}
 \usepackage{booktabs}
 \usepackage{enumitem}
 \usepackage{setspace}
@@ -72,7 +73,7 @@
   \vspace{0.2cm}
   {\large\depot\par}
   \vfill
-  {\large \afaire{date de remise (semaine 14)}\par}
+  {\large 4 décembre 2026\par}
 \end{titlepage}
 
 \pagenumbering{roman}
@@ -278,7 +279,7 @@ Modèle de secours contre un faux serveur & Principal toujours en erreur 503 : l
 Boîte réelle de bout en bout (compte de test, vrais serveurs IMAP et SMTP, Gemini) & Demande lue, invitation \texttt{.ics} envoyée, refus par courriel rattaché à l'invitation et replanifié, acceptation par le bouton du calendrier reconnue, état rechargé après redémarrage; parcours refait dans l'interface \\
 Compte et accord d'envoi sur une boîte de test (\texttt{npm run tester-boite-reelle}) & 23/23 : mauvais mot de passe refusé, mot de passe jamais renvoyé, envoi sans accord ou avec un accord qui ne correspond pas refusé (aucun envoi), avec accord envoyé; passage en suivi automatique et activation de l'envoi automatique soumis à l'accord \\
 Connexion Microsoft, automatisations et envoi en panne (\texttt{npm run tester-automatisation}) & 27/27 contre un faux serveur Microsoft et en démo : connexion par le navigateur (PKCE, « state » étranger, rejoué ou reçu deux fois en même temps refusé, adresse différente du compte connecté refusée, refus de l'utilisateur) et par code d'appareil; après une panne SMTP, aucune réunion faussement confirmée. Connexion Microsoft non testée avec un vrai compte (\hyperref[sec:limites-comptes]{« Limites : connexion aux comptes courriel »}) \\
-Script de démarrage sur un poste neuf & \afaire{tester sur une autre machine ou une machine virtuelle} \\
+Script de démarrage sur un poste neuf & Testé le 19 octobre sur une copie neuve du projet : installation, construction et démarrage complets, relancement sans second serveur, port occupé signalé. Non testé sur un autre ordinateur \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -288,7 +289,7 @@ Script de démarrage sur un poste neuf & \afaire{tester sur une autre machine ou
   \item \textbf{Prompts :} règles explicites pour les expressions de temps (« d'ici vendredi » inclut le vendredi, « avant vendredi » s'arrête au jeudi) et exemples volontairement différents des données de test, pour ne pas gonfler les résultats.
   \item \textbf{Fiabilité des appels :} reprise automatique après une erreur 429, 500 ou 503 (délai demandé par l'API, sinon attente exponentielle; 5 essais au plus), délai d'expiration de 90 secondes, arrêt immédiat quand le quota du jour est épuisé.
   \item \textbf{Cache des réponses :} une réponse de Gemini est gardée selon le modèle, le prompt et le schéma; relancer la démo ne consomme pas de quota.
-  \item \textbf{Mesure du temps :} à la mi-parcours, 2 appels sur 40 dépassaient 30 secondes (30,9 s et 43,1 s) pour une moyenne de 5,1 s. Mon hypothèse : ce temps inclut les pauses imposées par la limite d'appels par minute. Le client note maintenant le nombre d'essais et le temps d'attente de chaque appel; l'évaluation sépare le \emph{temps total} du \emph{temps sans les pauses} (qui inclut encore l'aller-retour des requêtes refusées). La mesure a été vérifiée contre un faux serveur : 2 essais, 2 500 ms d'attente comptés à part, 350 ms de réponse. \textbf{L'évaluation finale contredit l'hypothèse} : les 2 appels au-dessus de 30 secondes (60,2 s et 47,6 s) n'ont eu aucune pause, ou une seule de 2 s. Seuls 5 appels sur 39 ont attendu, chaque fois 2 s. La lenteur vient de pics de latence de Gemini lui-même, qui touchent des courriels différents d'une évaluation à l'autre (N05 et R01 à la mi-parcours; M09 et R09 en version finale).
+  \item \textbf{Mesure du temps :} à la mi-parcours, 2 appels sur 40 dépassaient 30 secondes (30,9 s et 43,1 s) pour une moyenne de 5,1 s. Mon hypothèse : ce temps inclut les pauses imposées par la limite d'appels par minute. Le client note maintenant le nombre d'essais et le temps d'attente de chaque appel; l'évaluation sépare le \emph{temps total} du \emph{temps sans les pauses} (qui inclut encore l'aller-retour des requêtes refusées). La mesure a été vérifiée contre un faux serveur : 2 essais, 2 500 ms d'attente comptés à part, 350 ms de réponse. \textbf{Les évaluations finales contredisent l'hypothèse} : le 28 novembre, les 2 appels au-dessus de 30 secondes (60,2 s et 47,6 s) n'ont eu aucune pause, ou une seule de 2 s, et seuls 5 appels sur 39 ont attendu; le 30 novembre (prompts v3), les 2 appels lents (87,9 s et 60,4 s) n'ont attendu que 2 s chacun. La lenteur vient de pics de latence de Gemini lui-même, qui touchent des courriels différents d'une évaluation à l'autre (N05 et R01 à la mi-parcours; M09 et R09 le 28 novembre).
   \item \textbf{Prompt d'analyse v3 (après un test sur une vraie boîte) :} deux courriels réels de l'auteur ont montré deux défauts que les données fictives ne révélaient pas. Un message d'essai (« un petit test pour discuter simplement et vérifier si tout fonctionne avec l'application de réunion ») était pris pour une demande de réunion; et une heure précise (« jeudi le 3 décembre à 14h30 ») donnait une période de durée nulle, rejetée par la validation. Le prompt exige maintenant une demande explicite de rencontre (« discuter » ou « réunion » ne suffisent pas), traite les dates précises et les heures précises (début à cette heure, fin selon la durée), et la validation accepte une heure précise. L'expéditeur, dont l'adresse vient de l'en-tête et non de l'IA, est toujours invité même s'il ne fait pas partie de l'équipe. Une réunion sans autre participant que le propriétaire est écartée. Sur 10 cas (les 2 courriels réels et 8 variantes), puis sur 5 courriels de test déposés dans la vraie boîte, tous les résultats sont corrects; l'évaluation complète v3 ne montre aucune régression (section~\ref{sec:resultats}).
   \item \textbf{Modèle de secours :} le 25 novembre, \texttt{gemini-3.1-flash-lite} a répondu « surcharge » (erreur 503) pendant des heures, alors que d'autres modèles répondaient avec la même clé. Si le modèle principal reste surchargé après 3 essais, dépasse 90 secondes ou n'a plus de quota, l'application passe à \texttt{gemini-3.5-flash-lite}. Le passage est visible dans le nom de l'IA affiché. L'évaluation désactive ce secours pour ne mesurer qu'un seul modèle.
   \item \textbf{Moments à éviter (après la mi-parcours) :} un refus n'excluait que le créneau refusé, et un participant absent toute la journée pouvait être réinvité le même jour. La réponse donne maintenant aussi la période indisponible, exclue de toutes les replanifications suivantes; si le moment proposé par le participant est complet, l'assistant cherche d'abord dans le reste de la même journée. Une réponse de test (R11 : Sarah, en formation toute la journée mercredi) a été ajoutée : la réunion est replanifiée le jeudi (figure~\ref{fig:eviter}).
@@ -391,9 +392,9 @@ L'assistant prend en charge tout le travail répétitif décrit au départ : il 
 
 \subsection*{Impact mesurable}
 
-\afaire{résultats de la mesure du gain de temps (Documentations/mesure-gain-de-temps.md) : temps manuel et temps avec l'assistant pour les 5 courriels, gain moyen par réunion}
+La mesure du gain de temps prévue n'a pas été réalisée, faute de temps. Son protocole est prêt dans \texttt{Documentations/\allowbreak mesure-gain-de-temps.md} : traiter 5 courriels de difficulté variée à la main, puis avec l'assistant, au chronomètre. Le gain reste donc une \textbf{estimation non vérifiée} : le plan estimait la planification manuelle à environ 5 minutes par réunion, alors qu'avec l'assistant il reste à relire la proposition et à confirmer l'envoi. Seul le temps d'analyse est mesuré : 9,5 s en moyenne par courriel pour Gemini.
 
-Pour une PME, ce gain se cumule sur toutes les réunions planifiées chaque semaine; il s'ajoute à un gain qualitatif plus difficile à chiffrer : moins de demandes oubliées et aucun conflit d'horaire.
+Pour une PME, ce gain, s'il se confirme, se cumule sur toutes les réunions planifiées chaque semaine; il s'ajoute à un gain qualitatif plus difficile à chiffrer : moins de demandes oubliées et aucun conflit d'horaire.
 
 \subsection*{Adoption potentielle}
 
@@ -420,11 +421,21 @@ Un outil de ce genre devrait se brancher avec une simple adresse et un mot de pa
 \textbf{Fournisseur} & \textbf{Solution retenue} & \textbf{Limites} \\
 \midrule
 Gmail & Mot de passe d'application (16 lettres), avec un guide en trois étapes à l'écran & Demande la validation en deux étapes et environ deux minutes de configuration. Une connexion « Se connecter avec Google » a été écartée : l'accès complet à Gmail est une autorisation \emph{restreinte} chez Google. En mode test, seuls 100 testeurs inscrits d'avance peuvent se connecter et la connexion expire après 7 jours; publiée sans vérification, l'application affiche un avertissement de Google et reste limitée à 100 utilisateurs. La vérification d'une autorisation restreinte exige une évaluation de sécurité, à la charge du développeur. \\
-Outlook.com, Microsoft 365 & Bouton « Se connecter avec Microsoft » : la page de Microsoft s'ouvre, l'utilisateur s'y connecte, puis Microsoft renvoie à l'application (code d'autorisation avec PKCE). Connexion par code d'appareil en solution de rechange & L'application doit être inscrite une fois dans Microsoft Entra par le développeur, ce qui demande un annuaire Azure. L'identifiant obtenu, qui n'est pas un secret, est ensuite fourni avec le projet. Microsoft affiche « éditeur non vérifié ». Pour un compte d'entreprise, l'administrateur doit permettre l'envoi SMTP authentifié et peut devoir approuver l'application. \textbf{État à la remise :} les deux méthodes sont testées contre un faux serveur Microsoft (27/27), mais pas avec un vrai compte Microsoft. \\
+Outlook.com, Microsoft 365 & Bouton « Se connecter avec Microsoft » : la page de Microsoft s'ouvre, l'utilisateur s'y connecte, puis Microsoft renvoie à l'application (code d'autorisation avec PKCE). Connexion par code d'appareil en solution de rechange & L'application doit être inscrite une fois dans Microsoft Entra par le développeur, ce qui demande un annuaire Azure. L'identifiant obtenu, qui n'est pas un secret, est ensuite fourni avec le projet. Microsoft affiche « éditeur non vérifié ». Pour un compte d'entreprise, l'administrateur doit permettre l'envoi SMTP authentifié et peut devoir approuver l'application. \textbf{État à la remise :} les deux méthodes sont testées contre un faux serveur Microsoft (27/27), mais pas avec un vrai compte Microsoft, et aucun identifiant n'est fourni (voir ci-dessous). \\
 Autre fournisseur & Adresse, mot de passe et serveurs IMAP et SMTP & Fonctionne seulement chez les fournisseurs qui acceptent encore un mot de passe pour IMAP et SMTP. \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\textbf{Contexte d'un développement universitaire.} L'inscription de l'application chez Microsoft demande un annuaire Microsoft Entra, obtenu en pratique par un abonnement Azure. Je n'ai pas pu activer d'abonnement Azure dans le cadre de ce projet. \textbf{Aucun identifiant d'application n'est donc fourni avec la version remise} : la connexion Outlook est entièrement programmée et testée contre un faux serveur, mais elle ne peut pas être essayée telle quelle. Le bouton « Se connecter avec Microsoft » l'indique à l'écran au lieu d'échouer sans explication.
+
+Pour un compte Microsoft 365 d'établissement, comme un compte de la TÉLUQ, trois conditions s'ajoutent. Elles relèvent des administrateurs de l'établissement, et je ne les ai pas vérifiées :
+\begin{itemize}
+  \item un identifiant d'application, inscrit dans l'annuaire de l'établissement (inscription souvent réservée au service informatique) ou dans un autre annuaire;
+  \item l'autorisation, pour les utilisateurs, d'accepter une application externe non vérifiée, sinon l'approbation d'un administrateur;
+  \item l'envoi SMTP authentifié permis pour la boîte, souvent désactivé par défaut dans Microsoft 365.
+\end{itemize}
+Une personne qui dispose d'un identifiant peut configurer la connexion elle-même : en le collant dans le champ « Identifiant d'application » de l'écran, ou dans \texttt{Projet/.env} (\texttt{MICROSOFT\_CLIENT\_ID}). Pour l'essai du correcteur, les parcours recommandés sont donc le mode démo, qui ne demande aucun compte, et une boîte Gmail de test avec un mot de passe d'application, testée de bout en bout.
 
 Pour simplifier la configuration, le fournisseur est choisi d'après l'adresse entrée (Gmail, Outlook.com), et la connexion est testée sans rien envoyer avant d'enregistrer le compte. Des services intermédiaires payants offrent une connexion « adresse et mot de passe » en prenant la vérification à leur charge. Ils ont été écartés : les courriels transiteraient par une entreprise tierce.
 
@@ -433,15 +444,17 @@ Pour simplifier la configuration, le fournisseur est choisi d'après l'adresse e
 
 Les principaux obstacles sont venus du service externe (modèle retiré, quotas, surcharge) et de cas de planification que le plan n'avait pas prévus. Toutes les difficultés et leur état sont consignés dans le journal de bord.
 
-\begin{table}[H]
-\centering
-\caption{Principales difficultés et solutions}
-\label{tab:difficultes}
-\small
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.1cm}XX@{}}
+{\small
+\begin{xltabular}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.1cm}XX@{}}
+\caption{Principales difficultés et solutions}\label{tab:difficultes}\\
 \toprule
 \textbf{Obstacle} & \textbf{Description} & \textbf{Solution appliquée} \\
 \midrule
+\endfirsthead
+\toprule
+\textbf{Obstacle} & \textbf{Description} & \textbf{Solution appliquée} \\
+\midrule
+\endhead
 Portée trop large & « Assistant de planification » couvrait trop de fonctionnalités pour le temps disponible & Portée réduite à des fonctionnalités précises; suivi automatique borné (2 replanifications) et développé en dernier \\
 Créneaux en double & Plusieurs demandes reçoivent le même créneau; les recalculer à chaque confirmation créait sans cesse de nouveaux conflits & Groupes de conflits avec choix de la réunion prioritaire; créneaux proposés réservés jusqu'à la confirmation \\
 Demande sans place & Aucun créneau libre dans les dates demandées & L'assistant suggère une date dans la plage de l'utilisateur, qui la vérifie et la confirme \\
@@ -459,13 +472,10 @@ Refus d'une journée & Un refus n'excluait que le créneau refusé & Moments à 
 Replanification trop tôt & Une réunion demandée pour mardi ou mercredi pouvait être replacée lundi & La recherche ne remonte jamais avant le début des dates demandées \\
 Sortie illisible de l'IA & Une période mal formée était ignorée sans trace & Validation de chaque sortie; avertissement noté dans l'historique \\
 \bottomrule
-\end{tabularx}
-\end{table}
+\end{xltabular}}
 
 % =====================================================================
 \section{Réflexion sur les apprentissages}
-
-\afaire{relire et personnaliser cette section : elle doit refléter ton expérience}
 
 \subsection*{Compétences acquises}
 
@@ -494,16 +504,16 @@ Comme développeur, je peux maintenant proposer à une entreprise une intégrati
 % =====================================================================
 \section{Présentation vidéo}
 
-\afaire{si une vidéo est réalisée : durée, contenu et lien. Sinon : « Aucune présentation vidéo n'a été réalisée, le rapport écrit couvrant tous les aspects du projet. »}
+Aucune présentation vidéo n'a été réalisée, le rapport écrit couvrant tous les aspects du projet.
 
 % =====================================================================
 \section{Conclusion}
 
-L'assistant livré fait ce que le plan promettait : il lit une boîte de réception, détecte les demandes de réunion, propose des créneaux sans conflit en respectant les préférences de chacun, envoie les invitations après confirmation et suit les réponses, en mode automatique ou manuel. Le partage des rôles entre le modèle de langage, la validation et le code déterministe s'est montré solide : le modèle atteint les cibles de qualité, la cible de temps est respectée en moyenne (5,0 s, mais 2 appels sur 39 au-dessus de 30 s), et les erreurs qu'il pourrait faire sont arrêtées par la validation ou par la confirmation de l'utilisateur avant d'avoir un effet.
+L'assistant livré fait ce que le plan promettait : il lit une boîte de réception, détecte les demandes de réunion, propose des créneaux sans conflit en respectant les préférences de chacun, envoie les invitations après confirmation et suit les réponses, en mode automatique ou manuel. Le partage des rôles entre le modèle de langage, la validation et le code déterministe s'est montré solide : le modèle atteint les cibles de qualité, la cible de temps est respectée en moyenne (9,5 s, mais 2 appels sur 40 au-dessus de 30 s), et les erreurs qu'il pourrait faire sont arrêtées par la validation ou par la confirmation de l'utilisateur avant d'avoir un effet.
 
 \subsection*{Impact global}
 
-Pour une PME sans adjoint administratif, l'assistant retire un travail répétitif et sujet aux erreurs, sans enlever le contrôle à l'utilisateur. \afaire{reprendre ici le gain de temps mesuré}
+Pour une PME sans adjoint administratif, l'assistant retire un travail répétitif et sujet aux erreurs, sans enlever le contrôle à l'utilisateur. Le gain de temps par réunion reste à mesurer au chronomètre : seule l'estimation du plan (environ 5 minutes de travail manuel par réunion) est disponible.
 
 \subsection*{Perspectives}
 

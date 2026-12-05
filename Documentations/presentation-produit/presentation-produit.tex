@@ -72,7 +72,7 @@
   \vspace{0.2cm}
   {\large\depot\par}
   \vfill
-  {\large \afaire{date de remise (semaine 14)}\par}
+  {\large 4 décembre 2026\par}
 \end{titlepage}
 
 \pagenumbering{roman}
@@ -93,7 +93,7 @@ Un assistant qui lit les courriels entrants, détecte avec l'IA générative (Ge
 
 \subsection*{Impact attendu}
 
-Remplacer la planification manuelle, estimée à environ 5 minutes par réunion dans le plan, par une simple vérification, et éliminer les demandes oubliées et les conflits d'horaire. \afaire{gain de temps mesuré (Documentations/mesure-gain-de-temps.md)}
+Remplacer la planification manuelle, estimée à environ 5 minutes par réunion dans le plan, par une simple vérification, et éliminer les demandes oubliées et les conflits d'horaire. Ce gain n'a pas été mesuré au chronomètre : il reste une estimation (protocole prêt dans \texttt{Documentations/\allowbreak mesure-gain-de-temps.md}).
 
 % =====================================================================
 \section{Description du produit}
@@ -138,7 +138,7 @@ Remplacer la planification manuelle, estimée à environ 5 minutes par réunion 
 \subsection{Technologies utilisées}
 
 \begin{itemize}
-  \item \textbf{Outils :} Node.js 20 et TypeScript; Express pour l'API du serveur; React 18 et Vite pour le tableau de bord (application web progressive); API REST de Gemini, modèle \texttt{gemini-3.1-flash-lite} (secours : \texttt{gemini-3.5-flash-lite}), avec sortie JSON imposée par un schéma et température 0; \texttt{imapflow}, \texttt{mailparser} et \texttt{nodemailer} pour la boîte réelle (IMAP, SMTP).
+  \item \textbf{Outils :} Node.js 20 et TypeScript; Express pour l'API du serveur; React 18 et Vite pour le tableau de bord (application web progressive); API REST de Gemini, modèle \texttt{gemini-3.1-\allowbreak flash-lite} (secours : \texttt{gemini-3.5-\allowbreak flash-lite}), avec sortie JSON imposée par un schéma et température 0; \texttt{imapflow}, \texttt{mailparser} et \texttt{nodemailer} pour la boîte réelle (IMAP, SMTP).
   \item \textbf{Données :} jeu de données entièrement fictif, au format JSON : 5 calendriers (40 événements), 30 courriels (20 demandes, 10 sans rapport) et 11 réponses de participants, chacun avec son résultat attendu. En mode boîte réelle : les courriels du compte connecté, et l'équipe décrite dans un fichier local (\texttt{donnees-locales/equipe.json}).
   \item \textbf{Autres :} serveur local (port 3100); script de démarrage Windows (\texttt{startup.cmd}); cache local des réponses de Gemini (\texttt{cache-ia}); IA simulée pour travailler sans clé; scripts de test et d'évaluation; navigateur automatisé (Playwright) pour tester l'interface; Mermaid pour les diagrammes.
 \end{itemize}
@@ -230,8 +230,8 @@ Boîte réelle de bout en bout (compte de test, vrais serveurs IMAP et SMTP, Gem
 Vraie boîte Gmail (prompts v3) & 5 courriels de test lus dans la boîte : 5/5 bien classés, dates et heures précises respectées; les 2 courriels réels de l'auteur, analysés de nouveau : 2/2 \\
 Boîte réelle dans l'interface & Connexion depuis l'écran d'accueil, demande confirmée, réponse détectée automatiquement et affichée sans clic, aucune erreur \\
 Compte et accord d'envoi sur une boîte de test (\texttt{npm run tester-boite-reelle}) & 23/23 : mauvais mot de passe refusé sans rien enregistrer, mot de passe jamais renvoyé, confirmer ou déplacer sans accord refusé (aucun envoi), accord lié à la réunion et à ses destinataires, avec accord envoyé \\
-Connexion Microsoft, automatisations et envoi en panne (\texttt{npm run tester-automatisation}) & 18/18 : faux serveur Microsoft (code, attente, jeton, renouvellement); démo (rien envoyé par défaut, 20 invitations quand tout est automatique); panne SMTP sans faux état. Non testée avec un vrai compte Microsoft \\
-Script de démarrage sur un poste neuf & \afaire{résultat} \\
+Connexion Microsoft, automatisations et envoi en panne (\texttt{npm run tester-automatisation}) & 27/27 : faux serveur Microsoft (connexion par le navigateur avec PKCE et par code, jeton, renouvellement, retours rejoués ou étrangers refusés); démo (rien envoyé par défaut, 20 invitations quand tout est automatique); panne SMTP sans faux état. Non testée avec un vrai compte Microsoft \\
+Script de démarrage sur un poste neuf & Testé sur une copie neuve du projet : installation, construction, démarrage, relancement, port occupé signalé. Non testé sur un autre ordinateur \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -310,7 +310,7 @@ Les captures suivantes suivent le scénario de démonstration : choix de la réu
   \item Node.js 20 ou plus récent : le script l'installe lui-même avec winget s'il est absent.
   \item Internet pour la première installation (environ 100 Mo) et pour joindre Gemini.
   \item Clé Gemini facultative pour la démo : sans elle, une IA simulée remplace Gemini. La clé est dans le fichier \texttt{.env} fourni, jamais dans le dépôt.
-  \item Boîte réelle (facultatif) : une clé Gemini et un compte de test. Gmail : validation en deux étapes et mot de passe d'application. Outlook.com ou Microsoft 365 : se connecter sur la page de Microsoft (bouton « Se connecter avec Microsoft »), avec l'application inscrite une fois dans Microsoft Entra par le développeur. \textbf{Limite :} cette connexion n'a été testée que contre un faux serveur Microsoft, pas avec un vrai compte.
+  \item Boîte réelle (facultatif) : une clé Gemini et un compte de test. Gmail : validation en deux étapes et mot de passe d'application. Outlook.com ou Microsoft 365 : se connecter sur la page de Microsoft (bouton « Se connecter avec Microsoft »), avec l'application inscrite une fois dans Microsoft Entra par le développeur. \textbf{Limite :} aucun identifiant d'application n'est fourni avec cette version (abonnement Azure impossible à activer dans le cadre du projet) : la connexion Outlook, testée seulement contre un faux serveur, ne peut pas être essayée sans un identifiant. Un compte Microsoft 365 d'établissement (par exemple TÉLUQ) demande en plus l'accord de ses administrateurs. Parcours recommandés pour l'essai : mode démo, ou boîte Gmail de test.
 \end{itemize}
 
 \subsection*{Installation}
@@ -398,11 +398,11 @@ Biais d'évaluation & Exemples du prompt identiques aux tests, score gonflé par
 % =====================================================================
 \section{Conclusion}
 
-Le produit répond à la problématique : il prend en charge le travail répétitif de planification d'une PME, de la lecture du courriel jusqu'au suivi des réponses, sans retirer le contrôle à l'utilisateur. Le partage des rôles entre Gemini, la validation et le code déterministe le rend fiable : le modèle atteint les cibles de qualité, la cible de temps est respectée en moyenne (5,0 s, mais 2 appels sur 39 au-dessus de 30 s), aucun créneau retenu n'est en conflit, et aucune invitation ne part sans confirmation.
+Le produit répond à la problématique : il prend en charge le travail répétitif de planification d'une PME, de la lecture du courriel jusqu'au suivi des réponses, sans retirer le contrôle à l'utilisateur. Le partage des rôles entre Gemini, la validation et le code déterministe le rend fiable : le modèle atteint les cibles de qualité, la cible de temps est respectée en moyenne (9,5 s, mais 2 appels sur 40 au-dessus de 30 s), aucun créneau retenu n'est en conflit, et aucune invitation ne part sans confirmation.
 
 \subsection*{Impact réel}
 
-Les cibles de qualité sont atteintes : 96,7~\% des courriels bien classés (cible 90~\%), 92,5~\% des champs (cible 85~\%), 100~\% des réponses (cible 90~\%), aucun créneau en conflit et aucune invitation sans confirmation. Le temps moyen de 9,5 s respecte la cible de 30 s, mais 2 appels sur 40 l'ont dépassée à cause de la lenteur ponctuelle de Gemini. Le produit fonctionne aussi sur une vraie boîte courriel. \afaire{gain de temps mesuré par réunion}
+Les cibles de qualité sont atteintes : 96,7~\% des courriels bien classés (cible 90~\%), 92,5~\% des champs (cible 85~\%), 100~\% des réponses (cible 90~\%), aucun créneau en conflit et aucune invitation sans confirmation. Le temps moyen de 9,5 s respecte la cible de 30 s, mais 2 appels sur 40 l'ont dépassée à cause de la lenteur ponctuelle de Gemini. Le produit fonctionne aussi sur une vraie boîte Gmail. Le gain de temps par réunion n'a pas été mesuré.
 
 \subsection*{Perspectives}
 
