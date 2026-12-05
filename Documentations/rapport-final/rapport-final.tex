@@ -16,6 +16,7 @@
 \usepackage{xcolor}
 \usepackage{listings}
 \usepackage[hidelinks]{hyperref}
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\a\do\b\do\c\do\d\do\e\do\f\do\g\do\h\do\i\do\j\do\k\do\l\do\m\do\n\do\o\do\p\do\q\do\r\do\s\do\t\do\u\do\v\do\w\do\x\do\y\do\z}
 \setlist{itemsep=2pt, topsep=4pt}
 \setlength{\headheight}{14pt}
 \setlength{\parskip}{6pt}
@@ -48,6 +49,7 @@
 
 \newcommand{\depot}{\url{https://github.com/frankydoody/Assistant-Reunion}}
 
+\setlength{\emergencystretch}{3em}
 \begin{document}
 
 % ---------- Page titre ----------
@@ -116,7 +118,7 @@ Pour une PME, le temps passé à coordonner des réunions est du temps retiré a
 
 \subsection*{Approche générale}
 
-Le projet a suivi quatre étapes : (1) analyse des besoins par la construction d'un jeu de données fictif représentatif, avec les résultats attendus; (2) conception et implémentation selon le principe \textbf{« Gemini lit, le code décide »}; (3) tests et mesure de la qualité de l'IA par des scripts qui comparent ses sorties aux résultats attendus; (4) après la mi-parcours, corrections ciblées des faiblesses mesurées. Chaque décision, difficulté et test est consigné dans le journal de bord du projet (\texttt{Documentations/journal-de-bord.md}).
+Le projet a suivi quatre étapes : (1) analyse des besoins par la construction d'un jeu de données fictif représentatif, avec les résultats attendus; (2) conception et implémentation selon le principe \textbf{« Gemini lit, le code décide »}; (3) tests et mesure de la qualité de l'IA par des scripts qui comparent ses sorties aux résultats attendus; (4) après la mi-parcours, corrections ciblées des faiblesses mesurées. Chaque décision, difficulté et test est consigné dans le journal de bord du projet (\texttt{Documentations/\allowbreak journal-de-bord.md}).
 
 \subsection{Analyse des besoins}
 
@@ -291,6 +293,7 @@ Script de démarrage sur un poste neuf & Testé le 19 octobre sur une copie neuv
   \item \textbf{Cache des réponses :} une réponse de Gemini est gardée selon le modèle, le prompt et le schéma; relancer la démo ne consomme pas de quota.
   \item \textbf{Mesure du temps :} à la mi-parcours, 2 appels sur 40 dépassaient 30 secondes (30,9 s et 43,1 s) pour une moyenne de 5,1 s. Mon hypothèse : ce temps inclut les pauses imposées par la limite d'appels par minute. Le client note maintenant le nombre d'essais et le temps d'attente de chaque appel; l'évaluation sépare le \emph{temps total} du \emph{temps sans les pauses} (qui inclut encore l'aller-retour des requêtes refusées). La mesure a été vérifiée contre un faux serveur : 2 essais, 2 500 ms d'attente comptés à part, 350 ms de réponse. \textbf{Les évaluations finales contredisent l'hypothèse} : le 28 novembre, les 2 appels au-dessus de 30 secondes (60,2 s et 47,6 s) n'ont eu aucune pause, ou une seule de 2 s, et seuls 5 appels sur 39 ont attendu; le 30 novembre (prompts v3), les 2 appels lents (87,9 s et 60,4 s) n'ont attendu que 2 s chacun. La lenteur vient de pics de latence de Gemini lui-même, qui touchent des courriels différents d'une évaluation à l'autre (N05 et R01 à la mi-parcours; M09 et R09 le 28 novembre).
   \item \textbf{Prompt d'analyse v3 (après un test sur une vraie boîte) :} deux courriels réels de l'auteur ont montré deux défauts que les données fictives ne révélaient pas. Un message d'essai (« un petit test pour discuter simplement et vérifier si tout fonctionne avec l'application de réunion ») était pris pour une demande de réunion; et une heure précise (« jeudi le 3 décembre à 14h30 ») donnait une période de durée nulle, rejetée par la validation. Le prompt exige maintenant une demande explicite de rencontre (« discuter » ou « réunion » ne suffisent pas), traite les dates précises et les heures précises (début à cette heure, fin selon la durée), et la validation accepte une heure précise. L'expéditeur, dont l'adresse vient de l'en-tête et non de l'IA, est toujours invité même s'il ne fait pas partie de l'équipe. Une réunion sans autre participant que le propriétaire est écartée. Sur 10 cas (les 2 courriels réels et 8 variantes), puis sur 5 courriels de test déposés dans la vraie boîte, tous les résultats sont corrects; l'évaluation complète v3 ne montre aucune régression (section~\ref{sec:resultats}).
+  \item \textbf{Sécurité de la boîte réelle (après une revue de sécurité) :} une réponse n'est rattachée à une invitation que si elle cite le jeton aléatoire du courriel envoyé, ou celui de l'invitation de calendrier : une réponse forgée ne peut donc pas faire replanifier une réunion. Le chiffrement TLS est obligatoire pour IMAP et SMTP, pour qu'un mot de passe ne passe jamais en clair. Le serveur n'accepte que les requêtes de cet ordinateur et refuse les actions venant d'une page d'un autre site. Le compte (mot de passe d'application ou jeton Microsoft) est gardé dans un fichier local lisible par son propriétaire seulement, jamais envoyé sur GitHub. Aucune invitation ne part sans l'accord explicite de l'utilisateur, contrôlé par le serveur lui-même.
   \item \textbf{Modèle de secours :} le 25 novembre, \texttt{gemini-3.1-flash-lite} a répondu « surcharge » (erreur 503) pendant des heures, alors que d'autres modèles répondaient avec la même clé. Si le modèle principal reste surchargé après 3 essais, dépasse 90 secondes ou n'a plus de quota, l'application passe à \texttt{gemini-3.5-flash-lite}. Le passage est visible dans le nom de l'IA affiché. L'évaluation désactive ce secours pour ne mesurer qu'un seul modèle.
   \item \textbf{Moments à éviter (après la mi-parcours) :} un refus n'excluait que le créneau refusé, et un participant absent toute la journée pouvait être réinvité le même jour. La réponse donne maintenant aussi la période indisponible, exclue de toutes les replanifications suivantes; si le moment proposé par le participant est complet, l'assistant cherche d'abord dans le reste de la même journée. Une réponse de test (R11 : Sarah, en formation toute la journée mercredi) a été ajoutée : la réunion est replanifiée le jeudi (figure~\ref{fig:eviter}).
 \end{itemize}
@@ -533,12 +536,11 @@ Le guide complet, avec les captures de chaque écran, est le fichier \texttt{REA
 
 \subsection*{Installation (Windows)}
 \begin{enumerate}
-  \item Télécharger le dépôt et le décompresser.
-  \item Déposer le fichier \texttt{.env} fourni à côté de \texttt{startup.cmd} (sans lui, l'application fonctionne avec une IA simulée), et le dossier \texttt{cache-ia} fourni dans \texttt{Projet}.
-  \item Double-cliquer sur \texttt{startup.cmd} : le script vérifie et installe Node.js et les dépendances, construit l'interface, démarre le serveur et ouvre le navigateur à l'adresse \url{http://localhost:3100}.
-  \item Choisir « Essayer la démo, sans compte ».
+  \item Débloquer le fichier \texttt{INF5114-\allowbreak Assistant-\allowbreak Reunions-\allowbreak remise.zip} (clic droit, \textbf{Propriétés}, \textbf{Débloquer}), puis le décompresser. Il contient le fichier \texttt{.env} (clé Gemini) et le dossier \texttt{Projet/\allowbreak cache-ia} (réponses de Gemini déjà obtenues pour la démo, prompts v3), qui ne sont pas sur GitHub.
+  \item Double-cliquer sur \texttt{startup.cmd} : le script vérifie et installe Node.js et les dépendances, copie le \texttt{.env} dans \texttt{Projet}, construit l'interface, démarre le serveur et ouvre le navigateur à l'adresse \url{http://localhost:3100}. La fenêtre noire est le serveur : la garder ouverte.
+  \item Choisir « Essayer la démo, sans compte ». Le badge en haut à droite indique « IA : Gemini » ou « IA simulée ».
 \end{enumerate}
-Sur macOS ou Linux : \texttt{cd Projet}, \texttt{npm install}, \texttt{cp .env.example .env}, \texttt{npm run demarrer}.
+Sur macOS ou Linux : copier \texttt{.env} dans \texttt{Projet}, puis, dans \texttt{Projet}, \texttt{npm install} et \texttt{npm run demarrer}. La marche à suivre complète (installation, démonstration, boîte réelle Gmail, dépannage) est dans la présentation du produit, section « Documentation et guide d'utilisation ».
 
 \subsection*{Scénario de démonstration (10 minutes)}
 \begin{enumerate}
@@ -561,6 +563,8 @@ Sur macOS ou Linux : \texttt{cd Projet}, \texttt{npm install}, \texttt{cp .env.e
 \texttt{npm run verifier-donnees} & Valider les données fictives \\
 \texttt{npm run tester-gemini} & Vérifier la clé et le modèle Gemini (1 requête) \\
 \texttt{npm run tester-courriel} & Vérifier la boîte réelle (IMAP, SMTP, équipe), sans rien envoyer \\
+\texttt{npm run tester-automatisation} & Connexion Microsoft (faux serveur), automatisations et envoi en panne, sans réseau \\
+\texttt{npm run tester-boite-reelle} & Compte et accord d'envoi sur une boîte de test (Ethereal) \\
 \bottomrule
 \end{tabularx}
 \end{table}

@@ -29,3 +29,6 @@ Projet/donnees-locales/
 
 # Captures et journaux du navigateur automatisé (tests)
 .playwright-mcp/
+
+# ZIP de remise du cours (contient le .env : jamais sur GitHub)
+remise/

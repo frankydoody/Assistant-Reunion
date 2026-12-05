@@ -15,6 +15,7 @@
 \usepackage{xcolor}
 \usepackage{listings}
 \usepackage[hidelinks]{hyperref}
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\a\do\b\do\c\do\d\do\e\do\f\do\g\do\h\do\i\do\j\do\k\do\l\do\m\do\n\do\o\do\p\do\q\do\r\do\s\do\t\do\u\do\v\do\w\do\x\do\y\do\z}
 \setlist{itemsep=2pt, topsep=4pt}
 \setlength{\headheight}{14pt}
 \setlength{\parskip}{6pt}
@@ -47,6 +48,7 @@
 
 \newcommand{\depot}{\url{https://github.com/frankydoody/Assistant-Reunion}}
 
+\setlength{\emergencystretch}{3em}
 \begin{document}
 
 % ---------- Page titre ----------
@@ -180,6 +182,7 @@ Remplacer la planification manuelle, estimée à environ 5 minutes par réunion 
   \item \textbf{Mesure du temps :} le temps d'attente imposé par les limites d'appels est mesuré à part. Les évaluations finales montrent que les appels lents n'ont eu aucune pause ou presque : la lenteur vient de Gemini, d'où le délai de 90 s et le modèle de secours.
   \item \textbf{Prompt d'analyse v3 :} un test sur une vraie boîte Gmail a montré qu'un message d'essai était pris pour une demande de réunion et qu'une heure précise (« jeudi le 3 décembre à 14h30 ») était ignorée. Le prompt exige maintenant une demande explicite de rencontre et traite les dates et heures précises; l'expéditeur est toujours invité. Après correction : 10 cas sur 10 et 5 courriels de test sur 5 dans la vraie boîte, sans régression sur la démo.
   \item \textbf{Replanification :} si le moment proposé par un participant est complet, recherche d'abord dans le reste de la même journée; jamais avant le début des dates demandées.
+  \item \textbf{Sécurité de la boîte réelle :} réponse rattachée à son invitation seulement si elle cite un jeton aléatoire (une réponse forgée est ignorée); TLS obligatoire pour IMAP et SMTP; serveur accessible depuis cet ordinateur seulement; compte gardé dans un fichier local, jamais sur GitHub; aucun envoi sans accord explicite, contrôlé par le serveur.
 \end{enumerate}
 
 % =====================================================================
@@ -303,42 +306,89 @@ Les captures suivantes suivent le scénario de démonstration : choix de la réu
 % =====================================================================
 \section{Documentation et guide d'utilisation}
 
+\subsection*{Contenu de la remise}
+
+Le fichier \texttt{INF5114-\allowbreak Assistant-\allowbreak Reunions-\allowbreak remise.zip} contient un dossier \texttt{Assistant-Reunions} prêt à l'emploi :
+\begin{itemize}
+  \item \texttt{startup.cmd} et \texttt{startup.ps1} : le script de démarrage pour Windows;
+  \item \texttt{.env} : la configuration, avec la clé d'API Gemini de l'auteur (à ne pas diffuser);
+  \item \texttt{Projet/} : le code de l'application, les données de démonstration et le dossier \texttt{cache-ia} (les réponses de Gemini déjà obtenues pour les 30 courriels de la démo, prompts v3);
+  \item \texttt{Documentations/\allowbreak } : le rapport final et la présentation du produit (PDF et sources \LaTeX), le journal de bord, l'architecture et les figures;
+  \item \texttt{README.md} : le guide complet, avec une capture de chaque écran et le dépannage;
+  \item \texttt{A-LIRE-EN-PREMIER.txt} : le résumé des étapes ci-dessous.
+\end{itemize}
+Le même code est publié sur GitHub (\depot), sans le fichier \texttt{.env} ni le dossier \texttt{cache-ia}.
+
 \subsection*{Prérequis}
 \begin{itemize}
-  \item Windows 10 ou 11 pour le script de démarrage (macOS et Linux : installation manuelle).
-  \item Chrome, Edge ou Firefox récent (Chrome ou Edge pour installer l'application).
+  \item Windows 10 ou 11 pour le script de démarrage (macOS et Linux : installation manuelle, plus bas).
+  \item Chrome, Edge ou Firefox récent (Chrome ou Edge pour installer l'application comme un logiciel).
   \item Node.js 20 ou plus récent : le script l'installe lui-même avec winget s'il est absent.
-  \item Internet pour la première installation (environ 100 Mo) et pour joindre Gemini.
-  \item Clé Gemini facultative pour la démo : sans elle, une IA simulée remplace Gemini. La clé est dans le fichier \texttt{.env} fourni, jamais dans le dépôt.
-  \item Boîte réelle (facultatif) : une clé Gemini et un compte de test. Gmail : validation en deux étapes et mot de passe d'application. Outlook.com ou Microsoft 365 : se connecter sur la page de Microsoft (bouton « Se connecter avec Microsoft »), avec l'application inscrite une fois dans Microsoft Entra par le développeur. \textbf{Limite :} aucun identifiant d'application n'est fourni avec cette version (abonnement Azure impossible à activer dans le cadre du projet) : la connexion Outlook, testée seulement contre un faux serveur, ne peut pas être essayée sans un identifiant. Un compte Microsoft 365 d'établissement (par exemple TÉLUQ) demande en plus l'accord de ses administrateurs. Parcours recommandés pour l'essai : mode démo, ou boîte Gmail de test.
+  \item Internet pour la première installation (environ 100 Mo) et pour joindre Gemini; environ 200 Mo d'espace disque.
+  \item Aucun compte n'est nécessaire pour la démo. La boîte réelle demande un compte Gmail de test (voir plus bas).
 \end{itemize}
 
-\subsection*{Installation}
+\subsection*{Marche à suivre : installation et premier lancement}
 \begin{enumerate}
-  \item Télécharger le dépôt et le décompresser.
-  \item Déposer le fichier \texttt{.env} fourni à côté de \texttt{startup.cmd}, et le dossier \texttt{cache-ia} fourni dans \texttt{Projet}.
-  \item Double-cliquer sur \texttt{startup.cmd}. Le script vérifie Node.js, la configuration, les dépendances, les données et le port, construit l'interface, démarre le serveur et ouvre \url{http://localhost:3100}.
-\end{enumerate}
-Installation manuelle : \texttt{cd Projet}, \texttt{npm install}, copier \texttt{.env.example} en \texttt{.env}, puis \texttt{npm run demarrer}.
-
-\subsection*{Instructions d'utilisation}
-\begin{enumerate}
-  \item À l'écran de connexion, choisir « Essayer la démo, sans compte » : l'assistant lit aussitôt les 30 courriels.
-  \item Page \textbf{À traiter} : régler les créneaux en double (« Rendre prioritaire »), puis confirmer chaque proposition en choisissant le suivi automatique ou manuel.
-  \item Page \textbf{Démo : réponses} : simuler la réponse d'un participant (acceptation, refus, demande de déplacement).
-  \item Pages \textbf{Réunions}, \textbf{Calendrier} et \textbf{Boîte de réception} : suivre l'état de chaque réunion, son historique et les invitations envoyées.
-  \item Page \textbf{Paramètres} : modifier les préférences de chaque personne; « Recommencer la démo » remet tout à zéro.
+  \item \textbf{Débloquer le ZIP.} Clic droit sur \texttt{INF5114-\allowbreak Assistant-\allowbreak Reunions-\allowbreak remise.zip}, \textbf{Propriétés}, cocher \textbf{Débloquer} si la case est présente, puis \textbf{OK}. Sinon, Windows peut empêcher le script de démarrer.
+  \item \textbf{Décompresser} le ZIP (clic droit, \textbf{Extraire tout}) dans un dossier dont le chemin est court, par exemple \texttt{C:\textbackslash Cours\textbackslash}. Ne pas lancer le script depuis l'intérieur du ZIP.
+  \item \textbf{Ouvrir} le dossier \texttt{Assistant-Reunions} et double-cliquer sur \texttt{startup.cmd}. Si Windows affiche « Windows a protégé votre ordinateur » : \textbf{Informations complémentaires}, puis \textbf{Exécuter quand même}.
+  \item \textbf{Laisser le script travailler.} Une fenêtre noire affiche 8 étapes, chacune avec \textbf{OK} : dossier du projet, Node.js (installé au besoin, Windows peut demander une autorisation), configuration (le \texttt{.env} est copié dans \texttt{Projet}), dépendances (environ une minute la première fois), données, port 3100, construction de l'interface, démarrage. Le premier lancement prend de 1 à 3 minutes.
+  \item \textbf{L'application s'ouvre} dans le navigateur à l'adresse \url{http://localhost:3100}. Si Windows demande d'autoriser \texttt{node.exe} sur les réseaux, refuser ou annuler est sans effet : l'application n'accepte que les connexions de cet ordinateur.
+  \item \textbf{Vérifier l'IA utilisée :} le badge en haut à droite affiche « IA : Gemini » (clé du \texttt{.env} reconnue) ou « IA simulée » (sans clé). Les deux permettent la démo.
+  \item \textbf{Garder la fenêtre noire ouverte} : c'est le serveur. Pour arrêter l'application, fermer cette fenêtre ou appuyer sur Ctrl+C. Pour la relancer, double-cliquer de nouveau sur \texttt{startup.cmd} (les étapes déjà faites sont sautées).
 \end{enumerate}
 
-\textbf{Boîte réelle.}
+\subsection*{Marche à suivre : démonstration (10 minutes, sans compte)}
 \begin{enumerate}
-  \item À l'écran d'accueil, « Configurer mon compte courriel » : entrer l'adresse (le fournisseur est choisi d'après elle : Gmail, Outlook.com; sinon Microsoft 365 ou Autre), suivre le guide affiché (mot de passe d'application Gmail, ou « Se connecter avec Microsoft »), puis « Tester et enregistrer » (aucun courriel n'est envoyé). « Modifier le compte » permet de le changer plus tard.
-  \item « Se connecter à ma boîte », puis, dans Paramètres, section « Équipe », ajouter les personnes qui peuvent être invitées (des adresses de test).
-  \item Écrire à la boîte depuis l'adresse d'un membre de l'équipe : la demande apparaît dans « À traiter » en moins d'une minute.
-  \item « Confirmer et envoyer l'invitation » : la fenêtre d'accord affiche les destinataires; rien ne part sans « Oui, envoyer ».
-  \item Pour voir chaque automatisation : Paramètres, section « Automatisation ».
+  \item \textbf{Connexion :} choisir « Essayer la démo, sans compte ». L'assistant lit aussitôt les 30 courriels de la boîte de Camille Tremblay, directrice de la PME fictive Atelier Boréal (une barre de progression s'affiche; grâce au dossier \texttt{cache-ia}, la lecture prend une seconde et ne consomme aucun quota Gemini).
+  \item \textbf{À traiter :} observer les sections « Créneaux en double », « À confirmer » et « Dates à vérifier ».
+  \item \textbf{Créneaux en double :} dans un groupe, cliquer « Rendre prioritaire » sur une réunion. Elle garde son créneau; les autres sont replacées et passent dans « À confirmer ».
+  \item \textbf{Confirmer :} sur « Point budget T4 », choisir le suivi \textbf{Automatique}, puis « Confirmer et envoyer l'invitation ». Sur « Bogue de facturation », garder \textbf{Manuel} et confirmer. En démo, aucun vrai courriel n'est envoyé.
+  \item \textbf{Faire répondre les participants :} page \textbf{Démo : réponses}, envoyer la réponse de Mathieu à « Point budget T4 » (un refus), puis sa réponse à « Bogue de facturation » (une demande de déplacement).
+  \item \textbf{Observer :} « Point budget T4 » est replanifiée seule (historique dans \textbf{Réunions}). « Bogue de facturation » apparaît dans \textbf{À traiter}, section « Réponses à régler » : choisir « Laisser l'assistant replanifier » ou la date suggérée.
+  \item \textbf{Moment à éviter :} envoyer la réponse de Sarah à « Point budget T4 » (en formation toute la journée mercredi). La réunion est replacée hors du mercredi, et son détail affiche « Moments à éviter ».
+  \item \textbf{Vérifier :} page \textbf{Calendrier} (réunions confirmées en bleu, propositions en pointillé) et page \textbf{Boîte de réception} (ce que l'assistant a fait de chaque courriel et les invitations envoyées).
+  \item \textbf{Automatiser :} page \textbf{Paramètres}, section « Automatisation » : activer par exemple « Régler seul les créneaux en double » ou « Confirmer et envoyer les invitations sans attendre », puis « Recommencer la démo » pour voir l'assistant le faire seul.
+  \item \textbf{Préférences :} dans \textbf{Paramètres}, changer les préférences d'une personne (dîner, hors des heures de bureau, plage de recherche); elles s'appliquent aux propositions suivantes. « Recommencer la démo » remet tout à zéro.
 \end{enumerate}
-Le README (section 6) détaille chaque étape, dont l'inscription de l'application Microsoft. Le texte des courriels est envoyé à Gemini : utiliser un compte et des messages de test.
+
+\subsection*{Marche à suivre : boîte réelle avec Gmail (facultatif, environ 15 minutes)}
+Le texte des courriels reçus est envoyé à Gemini : utiliser un compte créé pour l'essai et des messages de test seulement.
+\begin{enumerate}
+  \item \textbf{Créer un compte Gmail de test}, puis, dans le compte Google, \textbf{Sécurité} : activer la \textbf{validation en deux étapes}.
+  \item \textbf{Créer un mot de passe d'application :} ouvrir \url{https://myaccount.google.com/apppasswords}, nom « Assistant réunions », \textbf{Créer}, puis copier les 16 lettres affichées.
+  \item \textbf{Configurer le compte :} sur l'écran d'accueil de l'application, « Configurer mon compte courriel ». Entrer l'adresse Gmail (le fournisseur Gmail est choisi tout seul), le nom affiché et les 16 lettres, puis « Tester et enregistrer ». La lecture et l'envoi sont vérifiés \textbf{sans rien envoyer}.
+  \item \textbf{Se connecter :} « Se connecter à ma boîte ». La barre du haut affiche « Boîte réelle ».
+  \item \textbf{Former l'équipe :} \textbf{Paramètres}, section « Équipe » : ajouter une ou deux adresses que vous consultez (elles recevront les invitations après votre accord).
+  \item \textbf{Envoyer une demande :} depuis l'une de ces adresses, écrire au compte Gmail de test, par exemple : « Peux-tu nous trouver un moment d'une heure mardi après-midi pour parler du budget? ». La boîte est lue toutes les 60 secondes (ou bouton « Lire les nouveaux courriels »); la demande apparaît dans \textbf{À traiter}. Un courriel qui ne demande pas de réunion est classé sans suite.
+  \item \textbf{Confirmer :} « Confirmer et envoyer l'invitation ». Une fenêtre affiche les destinataires : \textbf{rien ne part sans « Oui, envoyer »}; « Annuler » n'envoie rien.
+  \item \textbf{Répondre :} le participant reçoit l'invitation, avec un fichier de calendrier. Il peut répondre par courriel (« Mardi je ne peux pas, plutôt mercredi matin ») ou avec les boutons Oui / Non de son calendrier. La réponse apparaît dans \textbf{À traiter} (suivi manuel), ou la réunion est replanifiée seule (suivi automatique, après votre accord).
+  \item \textbf{Terminer :} « Modifier le compte », puis « Retirer le compte » efface le compte de cet ordinateur. Le mot de passe d'application se supprime à la même adresse Google.
+\end{enumerate}
+
+\textbf{Outlook.com et Microsoft 365.} La connexion se fait par le bouton « Se connecter avec Microsoft ». Elle exige l'identifiant d'une application inscrite dans Microsoft Entra, et \textbf{aucun identifiant n'est fourni avec cette version} : l'auteur n'a pas pu activer d'abonnement Azure dans le cadre du projet. Sans identifiant, le bouton l'explique à l'écran. Une personne qui en a un peut le coller dans le champ « Identifiant d'application » (inscription décrite dans le README, section 6.3). Un compte Microsoft 365 d'établissement, comme un compte de la TÉLUQ, demande en plus que ses administrateurs permettent l'application et l'envoi SMTP authentifié. Cette connexion est testée contre un faux serveur Microsoft, pas avec un vrai compte.
+
+\subsection*{En cas de problème}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.2cm}X@{}}
+\toprule
+\textbf{Problème} & \textbf{Solution} \\
+\midrule
+\texttt{startup.cmd} ne fait rien ou « Windows a protégé votre ordinateur » & \textbf{Informations complémentaires}, puis \textbf{Exécuter quand même}; ou débloquer le ZIP (étape 1) et le décompresser de nouveau \\
+« Node.js est absent » et winget n'est pas disponible & Installer Node.js LTS depuis \url{https://nodejs.org}, puis relancer \texttt{startup.cmd} \\
+« Le port 3100 est utilisé par un autre programme » & Ajouter la ligne \texttt{PORT=3200} dans \texttt{Projet\textbackslash .env}, puis relancer \\
+Badge « IA simulée » alors que le \texttt{.env} est fourni & Vérifier que \texttt{.env} est à côté de \texttt{startup.cmd} (fichier caché : activer l'affichage des fichiers cachés), puis relancer \\
+« Quota gratuit de Gemini épuisé » & Vérifier que le dossier \texttt{Projet\textbackslash cache-ia} est présent, attendre l'heure indiquée, ou mettre \texttt{IA\_MODE=simulee} dans \texttt{Projet\textbackslash .env} \\
+Page blanche & Vérifier que la fenêtre noire est ouverte, puis recharger la page (Ctrl+F5) \\
+Gmail : « Connexion IMAP refusée » & Utiliser le mot de passe d'application (16 lettres), pas celui du compte; vérifier la validation en deux étapes \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Installation manuelle (macOS, Linux ou sans le script).} Installer Node.js 20 ou plus récent; copier \texttt{.env} dans \texttt{Projet}; dans le dossier \texttt{Projet} : \texttt{npm install}, puis \texttt{npm run demarrer}; ouvrir \url{http://localhost:3100}.
 
 \subsection*{Exemples d'utilisation}
 
@@ -362,7 +412,7 @@ Infolettre ou compte rendu d'une réunion passée & Reconnu comme n'étant pas u
 
 \subsection*{Lien vers la documentation complète}
 
-Le guide complet, avec une capture de chaque écran, la configuration, le dépannage et les limites connues, est le fichier \texttt{README.md} à la racine du dépôt (\depot). Les choix d'architecture sont décrits dans \texttt{Documentations/architecture.md}, et toutes les décisions, difficultés et tests dans \texttt{Documentations/journal-de-bord.md}.
+Le guide complet, avec une capture de chaque écran, la configuration, le dépannage et les limites connues, est le fichier \texttt{README.md} à la racine du dossier remis et du dépôt (\depot). Les choix d'architecture sont décrits dans \texttt{Documentations/\allowbreak architecture.md}, et toutes les décisions, difficultés et tests dans \texttt{Documentations/\allowbreak journal-de-bord.md}.
 
 % =====================================================================
 \section{Résolution des obstacles}

@@ -30,6 +30,8 @@ Le projet fonctionne entièrement avec des **données fictives** : une PME inven
 
 ## 1. Démarrage rapide
 
+**ZIP de remise du cours** (`INF5114-Assistant-Reunions-remise.zip`) : le `.env` et le dossier `Projet/cache-ia` y sont déjà placés. Débloquer le ZIP (clic droit, **Propriétés**, **Débloquer**), le décompresser, puis passer directement à l'étape 4.
+
 1. Télécharger le dépôt (bouton vert **Code**, puis **Download ZIP**) et le décompresser, ou le cloner avec Git.
 2. Déposer le fichier **`.env`** fourni à la racine du dossier (à côté de `startup.cmd`). Sans ce fichier, l'application fonctionne quand même, avec une IA simulée.
 3. Si le dossier **`cache-ia`** a été fourni, le déposer dans le dossier `Projet` (voir la section 4).
@@ -66,7 +68,7 @@ Double-cliquer sur `startup.cmd`. Le script affiche chaque étape avec **OK** ou
 |---|---|
 | 1. Projet | Vérifie que le dossier `Projet` est bien à côté du script |
 | 2. Node.js | Vérifie la version 20 ou plus; sinon l'installe avec winget (une fenêtre d'autorisation de Windows peut apparaître). Pas besoin de rouvrir la fenêtre après l'installation |
-| 3. Configuration | Utilise `Projet\.env`; sinon copie le `.env` déposé à la racine; sinon en crée un à partir de `.env.example` (IA simulée). Affiche l'IA et le port utilisés |
+| 3. Configuration | Utilise `Projet\.env`; copie le `.env` déposé à la racine s'il n'y en a pas, ou s'il est plus récent (l'ancien est gardé sous `Projet\.env.ancien`); sinon en crée un à partir de `.env.example` (IA simulée). Affiche l'IA et le port utilisés |
 | 4. Dépendances | Installe les dépendances npm la première fois (environ une minute), puis seulement si elles ont changé |
 | 5. Données | Vérifie la cohérence des données de démonstration |
 | 6. Port | Vérifie que le port 3100 est libre. Si l'application tourne déjà, ouvre simplement le navigateur |
